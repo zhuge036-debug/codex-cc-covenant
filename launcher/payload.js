@@ -711,7 +711,7 @@ html[data-theme="light"] #${PLAQUE_BTN_ID}:hover .cc-plaque-text {
     requestAnimationFrame(tick);
   }
 
-  function showBirthdayStage(startHidden, onFinish) {
+  function showBirthdayStage(startHidden, onFinish, initialTheme) {
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       if (typeof onFinish === 'function') onFinish();
       return { intro: 'skipped-reduced-motion' };
@@ -732,6 +732,9 @@ html[data-theme="light"] #${PLAQUE_BTN_ID}:hover .cc-plaque-text {
     const overlay = document.createElement('div');
     overlay.id = INTRO_OVERLAY_ID;
     overlay.classList.add('cc-cinematic', 'cc-bday');
+    if (initialTheme === 'light' || initialTheme === 'dark') {
+      overlay.setAttribute('data-target-mode', initialTheme);
+    }
     overlay.innerHTML = buildCinematicCeremonyHtml(true, '');
     mountNode.appendChild(overlay);
 
@@ -808,7 +811,7 @@ html[data-theme="light"] #${PLAQUE_BTN_ID}:hover .cc-plaque-text {
     return { intro: 'birthday-started' };
   }
 
-  function mountRelics() {
+  function mountRelics(initialTheme) {
     if (typeof window.__ccGeassRelicsCleanup === 'function') {
       try { window.__ccGeassRelicsCleanup(); } catch {}
     }
@@ -936,6 +939,39 @@ html[data-theme="light"] #${PLAQUE_BTN_ID}:hover .cc-plaque-text {
       syncNativeWindowTheme(nextMode, Boolean(fromSystem));
       syncBtnTooltip();
     };
+
+    let bootThemeObs = null;
+    let bootThemeTimer = 0;
+    let bootReapplying = false;
+    const cancelBootThemeGuard = () => {
+      if (bootThemeTimer) {
+        clearTimeout(bootThemeTimer);
+        bootThemeTimer = 0;
+      }
+      if (bootThemeObs) {
+        try { bootThemeObs.disconnect(); } catch {}
+        bootThemeObs = null;
+      }
+    };
+
+    if (initialTheme === 'light' || initialTheme === 'dark') {
+      applyThemeMode(initialTheme, false);
+      ignoreSystemUntil = Math.max(ignoreSystemUntil, Date.now() + 2600);
+      bootThemeObs = new MutationObserver(() => {
+        if (bootReapplying) return;
+        if (document.documentElement.getAttribute('data-theme') !== initialTheme) {
+          bootReapplying = true;
+          try {
+            applyThemeMode(initialTheme, false);
+            ignoreSystemUntil = Math.max(ignoreSystemUntil, Date.now() + 2600);
+          } finally {
+            bootReapplying = false;
+          }
+        }
+      });
+      bootThemeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+      bootThemeTimer = setTimeout(cancelBootThemeGuard, 2600);
+    }
 
     const transitionCss = buildCeremonyCss(true);
     const darkHtml = buildCinematicCeremonyHtml(false, 'NIGHT MODE · 暗夜模式');
@@ -1367,6 +1403,7 @@ html[data-theme="light"] #${PLAQUE_BTN_ID}:hover .cc-plaque-text {
     scheduleEffortSync();
 
     const onToggleClick = () => {
+      cancelBootThemeGuard();
       const nextMode = getCurrentMode() === 'dark' ? 'light' : 'dark';
       playTransitionAndSwitch(nextMode);
     };
@@ -1480,6 +1517,7 @@ html[data-theme="light"] #${PLAQUE_BTN_ID}:hover .cc-plaque-text {
     window.__ccGeassRelicsCleanup = () => {
       clearTimeout(predecodeTimer);
       clearInterval(composerRebindTimer);
+      cancelBootThemeGuard();
       cancelPulseAnims();
       if (effortSyncRaf) cancelAnimationFrame(effortSyncRaf);
       try { bodyPortalObs.disconnect(); } catch {}
@@ -1504,7 +1542,7 @@ html[data-theme="light"] #${PLAQUE_BTN_ID}:hover .cc-plaque-text {
     return { relics: 'mounted', mode: getCurrentMode() };
   }
 
-  function playLaunchIntro(forceBirthday) {
+  function playLaunchIntro(forceBirthday, initialTheme) {
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       return { intro: 'skipped-reduced-motion' };
     }
@@ -1519,7 +1557,7 @@ html[data-theme="light"] #${PLAQUE_BTN_ID}:hover .cc-plaque-text {
     } catch {}
 
     if (isBday) {
-      return showBirthdayStage(false, null);
+      return showBirthdayStage(false, null, initialTheme);
     }
 
     notifyCeremonyState(true);
@@ -1538,6 +1576,9 @@ html[data-theme="light"] #${PLAQUE_BTN_ID}:hover .cc-plaque-text {
     const overlay = document.createElement('div');
     overlay.id = INTRO_OVERLAY_ID;
     overlay.classList.add('cc-cinematic');
+    if (initialTheme === 'light' || initialTheme === 'dark') {
+      overlay.setAttribute('data-target-mode', initialTheme);
+    }
     overlay.innerHTML = buildCinematicCeremonyHtml(false, 'MAHJONG SOUL EDITION');
     mountNode.appendChild(overlay);
 
@@ -1609,10 +1650,11 @@ html[data-theme="light"] #${PLAQUE_BTN_ID}:hover .cc-plaque-text {
     }
     skinEl.textContent = skinCss;
 
-    const relicRes = mountRelics();
+    const initialTheme = (opts.initialTheme === 'light' || opts.initialTheme === 'dark') ? opts.initialTheme : null;
+    const relicRes = mountRelics(initialTheme);
     let introRes = null;
     if (opts.playIntro) {
-      introRes = playLaunchIntro(Boolean(opts.forceBirthday));
+      introRes = playLaunchIntro(Boolean(opts.forceBirthday), initialTheme);
     }
     return {
       injected: true,

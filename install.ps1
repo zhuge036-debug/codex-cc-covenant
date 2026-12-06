@@ -56,6 +56,14 @@ Copy-Item (Join-Path $repoRoot "assets\cc-geass-app-icon.ico") $iconTarget -Forc
 Copy-Item (Join-Path $repoRoot "auto-switch\switch-mode.ps1") $switchTarget -Force
 Copy-Item (Join-Path $repoRoot "uninstall.ps1") $uninstallTarget -Force
 
+if ($DayTime -notmatch '^\d{1,2}:\d{2}$' -or $NightTime -notmatch '^\d{1,2}:\d{2}$') {
+    throw "DayTime and NightTime must be HH:mm (e.g. 07:00 and 19:00)."
+}
+$scheduleTarget = Join-Path $installDir "theme-schedule.json"
+$scheduleJson = '{"autoOnLaunch":true,"dayTime":"' + $DayTime + '","nightTime":"' + $NightTime + '"}' + "`n"
+[System.IO.File]::WriteAllText($scheduleTarget, $scheduleJson, (New-Object System.Text.UTF8Encoding($false)))
+Write-Output ("[OK] Wrote launch auto-theme schedule : " + $scheduleTarget + " (" + $DayTime + " Daylight / " + $NightTime + " Night)")
+
 # Compile standalone zero-dependency WinExe launcher locally on this PC
 $compileArgs = @(
     "/nologo",

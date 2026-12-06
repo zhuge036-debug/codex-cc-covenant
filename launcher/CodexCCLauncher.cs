@@ -528,6 +528,8 @@ namespace CodexCCGeass
             bool noIntro = false;
             bool noLaunch = false;
             bool quiet = false;
+            bool noAutoTheme = false;
+            string forcedMode = null;
             int iconGuardPid = 0;
             int port = DefaultPort;
 
@@ -540,6 +542,15 @@ namespace CodexCCGeass
                 else if (a == "--no-intro") noIntro = true;
                 else if (a == "--no-launch") noLaunch = true;
                 else if (a == "--quiet") quiet = true;
+                else if (a == "--light") forcedMode = "light";
+                else if (a == "--dark") forcedMode = "dark";
+                else if (a == "--auto-theme") forcedMode = "auto";
+                else if (a == "--no-auto-theme") noAutoTheme = true;
+                else if (a == "--mode" && i + 1 < args.Length)
+                {
+                    string modeArg = args[++i].ToLowerInvariant();
+                    if (modeArg == "auto" || modeArg == "light" || modeArg == "dark") forcedMode = modeArg;
+                }
                 else if (a == "--icon-guard" && i + 1 < args.Length)
                 {
                     int parsedPid;
@@ -560,7 +571,7 @@ namespace CodexCCGeass
 
             try
             {
-                RunAsync(port, restoreMode, forceIntro, forceBirthday, noIntro, noLaunch).GetAwaiter().GetResult();
+                RunAsync(port, restoreMode, forceIntro, forceBirthday, noIntro, noLaunch, forcedMode, noAutoTheme).GetAwaiter().GetResult();
                 return 0;
             }
             catch (Exception ex)
@@ -1011,7 +1022,176 @@ namespace CodexCCGeass
             }
         }
 
-        private static async Task RunAsync(int port, bool restoreMode, bool forceIntro, bool forceBirthday, bool noIntro, bool noLaunch)
+        private static bool TryParseHourMinute(string hhmm, out int hour, out int minute)
+        {
+            hour = 0;
+            minute = 0;
+            if (string.IsNullOrEmpty(hhmm)) return false;
+            string[] parts = hhmm.Trim().Split(':');
+            if (parts.Length != 2) return false;
+            int h;
+            int m;
+            if (!int.TryParse(parts[0], out h) || !int.TryParse(parts[1], out m)) return false;
+            if (h < 0 || h > 23 || m < 0 || m > 59) return false;
+            hour = h;
+            minute = m;
+            return true;
+        }
+
+        private static string ResolveScheduledTheme(bool ignoreDisabledFlag)
+        {
+            bool autoOnLaunch = true;
+            int dayH = 7, dayM = 0;
+            int nightH = 19, nightM = 0;
+
+            try
+            {
+                string cfgPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "theme-schedule.json");
+                if (File.Exists(cfgPath))
+                {
+                    string raw = File.ReadAllText(cfgPath, Encoding.UTF8);
+                    JavaScriptSerializer ser = new JavaScriptSerializer();
+                    Dictionary<string, object> cfg = ser.Deserialize<Dictionary<string, object>>(raw);
+                    if (cfg != null)
+                    {
+                        if (cfg.ContainsKey("autoOnLaunch") && cfg["autoOnLaunch"] is bool)
+                        {
+                            autoOnLaunch = (bool)cfg["autoOnLaunch"];
+                        }
+                        if (cfg.ContainsKey("dayTime") && cfg["dayTime"] != null)
+                        {
+                            int h, m;
+                            if (TryParseHourMinute(cfg["dayTime"].ToString(), out h, out m)) { dayH = h; dayM = m; }
+                        }
+                        if (cfg.ContainsKey("nightTime") && cfg["nightTime"] != null)
+                        {
+                            int h, m;
+                            if (TryParseHourMinute(cfg["nightTime"].ToString(), out h, out m)) { nightH = h; nightM = m; }
+                        }
+                    }
+                }
+            }
+            catch { }
+
+            if (!ignoreDisabledFlag && !autoOnLaunch) return null;
+
+            DateTime now = DateTime.Now;
+            int nowMin = now.Hour * 60 + now.Minute;
+            int dayMin = dayH * 60 + dayM;
+            int nightMin = nightH * 60 + nightM;
+
+            if (dayMin < nightMin)
+            {
+                return (nowMin >= dayMin && nowMin < nightMin) ? "light" : "dark";
+            }
+            return (nowMin >= nightMin && nowMin < dayMin) ? "dark" : "light";
+        }
+
+        private static void SyncCodexConfigAppearanceTheme(string targetMode)
+        {
+            if (targetMode != "light" && targetMode != "dark") return;
+            try
+            {
+                string codexHome = Environment.GetEnvironmentVariable("CODEX_HOME");
+                if (string.IsNullOrEmpty(codexHome))
+                {
+                    codexHome = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".codex");
+                }
+                string cfgPath = Path.Combine(codexHome, "config.toml");
+                if (!File.Exists(cfgPath)) return;
+
+                string raw = File.ReadAllText(cfgPath, Encoding.UTF8);
+                string nl = raw.IndexOf("\r\n", StringComparison.Ordinal) >= 0 ? "\r\n" : "\n";
+                bool endsWithNl = raw.EndsWith("\n", StringComparison.Ordinal);
+
+                List<string> lines = new List<string>(raw.Replace("\r\n", "\n").Split('\n'));
+                if (endsWithNl && lines.Count > 0 && lines[lines.Count - 1].Length == 0)
+                {
+                    lines.RemoveAt(lines.Count - 1);
+                }
+
+                Regex secRe = new Regex(@"^\s*\[([^\]]+)\]\s*(?:#.*)?$");
+                Regex keyRe = new Regex(@"^\s*appearanceTheme\s*=");
+
+                int desktopStart = -1;
+                int desktopEnd = lines.Count;
+                for (int i = 0; i < lines.Count; i++)
+                {
+                    string ln = lines[i];
+                    Match m = secRe.Match(ln);
+                    bool isArrayTable = ln.TrimStart().StartsWith("[[", StringComparison.Ordinal);
+                    if (desktopStart < 0)
+                    {
+                        if (m.Success && !isArrayTable && m.Groups[1].Value.Trim() == "desktop")
+                        {
+                            desktopStart = i;
+                        }
+                    }
+                    else
+                    {
+                        if (m.Success || isArrayTable)
+                        {
+                            desktopEnd = i;
+                            break;
+                        }
+                    }
+                }
+
+                string desiredLine = "appearanceTheme = \"" + targetMode + "\"";
+                if (desktopStart >= 0)
+                {
+                    int replacedCount = 0;
+                    for (int i = desktopStart + 1; i < desktopEnd; i++)
+                    {
+                        if (keyRe.IsMatch(lines[i]))
+                        {
+                            if (replacedCount == 0)
+                            {
+                                lines[i] = desiredLine;
+                                replacedCount++;
+                            }
+                            else
+                            {
+                                lines.RemoveAt(i);
+                                i--;
+                                desktopEnd--;
+                            }
+                        }
+                    }
+                    if (replacedCount == 0)
+                    {
+                        int insertIdx = desktopEnd;
+                        while (insertIdx > desktopStart + 1 && string.IsNullOrWhiteSpace(lines[insertIdx - 1]))
+                        {
+                            insertIdx--;
+                        }
+                        lines.Insert(insertIdx, desiredLine);
+                    }
+                }
+                else
+                {
+                    if (lines.Count > 0 && !string.IsNullOrWhiteSpace(lines[lines.Count - 1]))
+                    {
+                        lines.Add("");
+                    }
+                    lines.Add("[desktop]");
+                    lines.Add(desiredLine);
+                    endsWithNl = true;
+                }
+
+                string updated = string.Join(nl, lines.ToArray()) + (endsWithNl ? nl : "");
+                if (updated != raw)
+                {
+                    string tmpPath = Path.Combine(codexHome, "config.toml.cc-tmp");
+                    File.WriteAllText(tmpPath, updated, new UTF8Encoding(false));
+                    File.Copy(tmpPath, cfgPath, true);
+                    try { File.Delete(tmpPath); } catch { }
+                }
+            }
+            catch { }
+        }
+
+        private static async Task RunAsync(int port, bool restoreMode, bool forceIntro, bool forceBirthday, bool noIntro, bool noLaunch, string forcedMode, bool noAutoTheme)
         {
             using (HttpClient http = CreateLoopbackHttpClient())
             using (CancellationTokenSource cts = new CancellationTokenSource(TimeSpan.FromSeconds(50)))
@@ -1051,6 +1231,20 @@ namespace CodexCCGeass
                     return;
                 }
 
+                string startupTheme = null;
+                if (forcedMode == "light" || forcedMode == "dark")
+                {
+                    startupTheme = forcedMode;
+                }
+                else if (forcedMode == "auto")
+                {
+                    startupTheme = ResolveScheduledTheme(true);
+                }
+                else if (!noAutoTheme)
+                {
+                    startupTheme = ResolveScheduledTheme(false);
+                }
+
                 if (targets.Count == 0)
                 {
                     if (noLaunch) throw new Exception("未检测到正在运行的 Codex 调试端口（127.0.0.1:" + port + "）。");
@@ -1058,6 +1252,11 @@ namespace CodexCCGeass
                     CodexInstallInfo install = ResolveCodexInstall();
                     // If Codex was opened earlier without CDP port, close only its shell process cleanly first
                     CloseNonCdpCodex();
+
+                    if (startupTheme == "light" || startupTheme == "dark")
+                    {
+                        SyncCodexConfigAppearanceTheme(startupTheme);
+                    }
 
                     string launchArgs = "--remote-debugging-port=" + port + " --remote-debugging-address=127.0.0.1";
                     bool started = false;
@@ -1125,6 +1324,21 @@ namespace CodexCCGeass
                 string skinJson = ser.Serialize(skinCss);
 
                 bool shouldPlayIntro = !noIntro && (forceIntro || freshlyLaunched);
+                string initialTheme = null;
+                if (forcedMode == "light" || forcedMode == "dark")
+                {
+                    initialTheme = forcedMode;
+                }
+                else if (forcedMode == "auto")
+                {
+                    initialTheme = ResolveScheduledTheme(true);
+                }
+                else if (!noAutoTheme && freshlyLaunched)
+                {
+                    initialTheme = ResolveScheduledTheme(false);
+                }
+                string initialThemeJson = (initialTheme == "light" || initialTheme == "dark") ? ("\"" + initialTheme + "\"") : "null";
+
                 NativeWin32.BringCodexToFront();
                 StartIconGuardForCodex();
 
@@ -1133,6 +1347,7 @@ namespace CodexCCGeass
                     string wsUrl = targets[i]["webSocketDebuggerUrl"].ToString();
                     bool playOnThis = (i == 0 && shouldPlayIntro);
                     bool bdayOnThis = (i == 0 && forceBirthday);
+                    string targetThemeJson = (i == 0) ? initialThemeJson : "null";
 
                     using (CdpClient cdp = new CdpClient())
                     {
@@ -1150,15 +1365,16 @@ namespace CodexCCGeass
                         string applyExpr =
                             payloadSrc +
                             "\nwindow.__ccApplyCovenant(" + assetsJson + ", " + skinJson + ", { playIntro: " +
-                            (playOnThis ? "true" : "false") + ", forceBirthday: " + (bdayOnThis ? "true" : "false") + " });";
+                            (playOnThis ? "true" : "false") + ", forceBirthday: " + (bdayOnThis ? "true" : "false") +
+                            ", initialTheme: " + targetThemeJson + " });";
 
                         await cdp.EvalValueAsync(applyExpr, cts.Token);
 
-                        // Persist across in-app reloads without replaying intro
+                        // Persist across in-app reloads without replaying intro or overriding manual theme toggles
                         string reloadSrc =
                             "window.addEventListener('DOMContentLoaded', () => { " +
                             payloadSrc +
-                            "\nwindow.__ccApplyCovenant(" + assetsJson + ", " + skinJson + ", { playIntro: false, forceBirthday: false }); });";
+                            "\nwindow.__ccApplyCovenant(" + assetsJson + ", " + skinJson + ", { playIntro: false, forceBirthday: false, initialTheme: null }); });";
                         Dictionary<string, object> addScriptParams = new Dictionary<string, object>();
                         addScriptParams["source"] = reloadSrc;
                         await cdp.SendAsync("Page.addScriptToEvaluateOnNewDocument", addScriptParams, cts.Token);
