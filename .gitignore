@@ -1,0 +1,7 @@
+# Local compiled output (built fresh on the recipient's Windows PC to avoid SmartScreen warnings)
+build/
+*.exe
+*.log
+*.tmp
+.DS_Store
+Thumbs.db

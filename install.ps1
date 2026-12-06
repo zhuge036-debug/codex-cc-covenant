@@ -1,0 +1,170 @@
+﻿<#
+.SYNOPSIS
+  Zero-dependency Windows installer for Code Geass - C.C. Geass Covenant (Birthday Gift Edition for Jinyu).
+  Compiles the native single-file GUI launcher locally via built-in .NET csc.exe (zero SmartScreen warning,
+  zero Node.js/Python required), creates Desktop & Start Menu shortcuts with the bespoke C.C. Geass icon,
+  and installs 07:00 Daylight / 19:00 Night automatic Windows theme scheduled tasks.
+
+.EXAMPLE
+  powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
+  powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -LaunchAfter
+  powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -SkipAutoSwitch
+#>
+param(
+    [string]$DayTime = "07:00",
+    [string]$NightTime = "19:00",
+    [switch]$SkipAutoSwitch,
+    [switch]$LaunchAfter,
+    [switch]$TestInstallDirOnly,
+    [string]$CustomInstallDir = ""
+)
+
+$ErrorActionPreference = "Stop"
+
+$repoRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
+$installDir = if ($CustomInstallDir) { $CustomInstallDir } else { Join-Path $env:LOCALAPPDATA "CodexCCGeass" }
+New-Item -ItemType Directory -Force -Path $installDir | Out-Null
+
+# Locate built-in .NET Framework 4.x C# compiler (present on every Windows 10/11 PC)
+$cscCandidates = @(
+    "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe",
+    "$env:WINDIR\Microsoft.NET\Framework\v4.0.30319\csc.exe"
+)
+$csc = $cscCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+if (-not $csc) {
+    throw "Built-in .NET Framework 4.x compiler (csc.exe) was not found on this PC."
+}
+
+# Verify OpenAI Codex Desktop is installed (warning only if not found yet)
+$codexPkg = Get-AppxPackage OpenAI.Codex -ErrorAction SilentlyContinue | Sort-Object Version -Descending | Select-Object -First 1
+if ($codexPkg) {
+    Write-Output ("[OK] Found OpenAI Codex Desktop v" + $codexPkg.Version)
+} else {
+    Write-Output "[WARN] OpenAI.Codex AppX package not detected yet; launcher will still be installed."
+}
+
+$exePath = Join-Path $installDir "Codex-CC-Covenant.exe"
+$iconTarget = Join-Path $installDir "cc-geass-app-icon.ico"
+$switchTarget = Join-Path $installDir "switch-mode.ps1"
+$uninstallTarget = Join-Path $installDir "uninstall.ps1"
+
+Copy-Item (Join-Path $repoRoot "assets\cc-geass-app-icon.ico") $iconTarget -Force
+Copy-Item (Join-Path $repoRoot "auto-switch\switch-mode.ps1") $switchTarget -Force
+Copy-Item (Join-Path $repoRoot "uninstall.ps1") $uninstallTarget -Force
+
+# Compile standalone zero-dependency WinExe launcher locally on this PC
+$compileArgs = @(
+    "/nologo",
+    "/target:winexe",
+    "/optimize+",
+    "/utf8output",
+    "/r:System.dll",
+    "/r:System.Core.dll",
+    "/r:System.Net.Http.dll",
+    "/r:System.Web.Extensions.dll",
+    "/r:System.Windows.Forms.dll",
+    ("/win32icon:" + $iconTarget),
+    ("/resource:" + (Join-Path $repoRoot "skin\codex.css") + ",codex.css"),
+    ("/resource:" + (Join-Path $repoRoot "launcher\payload.js") + ",payload.js"),
+    ("/resource:" + (Join-Path $repoRoot "assets\cc-daylight-ivory-fast.webp") + ",cc-daylight-ivory-fast.webp"),
+    ("/resource:" + (Join-Path $repoRoot "assets\cc-night-chessboard-fast.webp") + ",cc-night-chessboard-fast.webp"),
+    ("/resource:" + (Join-Path $repoRoot "assets\geass-sigil-gold.png") + ",geass-sigil-gold.png"),
+    ("/resource:" + (Join-Path $repoRoot "assets\geass-sigil-crimson.png") + ",geass-sigil-crimson.png"),
+    ("/out:" + $exePath),
+    (Join-Path $repoRoot "launcher\CodexCCLauncher.cs")
+)
+
+$compileOut = & $csc @compileArgs 2>&1
+if ($LASTEXITCODE -ne 0) {
+    throw ("Failed to compile Codex-CC-Covenant.exe: " + ($compileOut -join "`n"))
+}
+$sizeKb = [math]::Round((Get-Item $exePath).Length / 1KB, 1)
+Write-Output ("[OK] Built native launcher: " + $exePath + " (" + $sizeKb + " KB)")
+
+if (-not $TestInstallDirOnly) {
+    # Pure-ASCII constructed Chinese shortcut display name: "Codex · C.C. 契约版"
+    $shortcutBase = "Codex " + [char]0x00B7 + " C.C. " + [char]0x5951 + [char]0x7EA6 + [char]0x7248
+    $shortcutDesc = "Code Geass - C.C. Geass Covenant Edition for OpenAI Codex Desktop"
+
+    $desktopDir = [Environment]::GetFolderPath("Desktop")
+    $startMenuDir = Join-Path ([Environment]::GetFolderPath("Programs")) "Codex C.C. Covenant"
+    New-Item -ItemType Directory -Force -Path $startMenuDir | Out-Null
+
+    $wsh = New-Object -ComObject WScript.Shell
+
+    $desktopLnk = Join-Path $desktopDir ($shortcutBase + ".lnk")
+    $sc1 = $wsh.CreateShortcut($desktopLnk)
+    $sc1.TargetPath = $exePath
+    $sc1.WorkingDirectory = $installDir
+    $sc1.IconLocation = $iconTarget + ",0"
+    $sc1.Description = $shortcutDesc
+    $sc1.Save()
+
+    $startLnk = Join-Path $startMenuDir ($shortcutBase + ".lnk")
+    $sc2 = $wsh.CreateShortcut($startLnk)
+    $sc2.TargetPath = $exePath
+    $sc2.WorkingDirectory = $installDir
+    $sc2.IconLocation = $iconTarget + ",0"
+    $sc2.Description = $shortcutDesc
+    $sc2.Save()
+
+    # Also add an uninstall shortcut inside the Start Menu folder: "还原 Codex 原版"
+    $uninstBase = [string]([char]0x8FD8) + [char]0x539F + " Codex " + [char]0x539F + [char]0x7248
+    $uninstLnk = Join-Path $startMenuDir ($uninstBase + ".lnk")
+    $sc3 = $wsh.CreateShortcut($uninstLnk)
+    $sc3.TargetPath = "powershell.exe"
+    $sc3.Arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$uninstallTarget`""
+    $sc3.WorkingDirectory = $installDir
+    $sc3.Description = "Uninstall C.C. Geass Covenant shortcuts and scheduled tasks"
+    $sc3.Save()
+
+    Write-Output ("[OK] Created Desktop shortcut   : " + $desktopLnk)
+    Write-Output ("[OK] Created Start Menu shortcut: " + $startLnk)
+
+    if (-not $SkipAutoSwitch) {
+        if ($DayTime -notmatch '^\d{1,2}:\d{2}$' -or $NightTime -notmatch '^\d{1,2}:\d{2}$') {
+            throw "DayTime and NightTime must be HH:mm (e.g. 07:00 and 19:00)."
+        }
+        $dayParts = $DayTime.Split(':')
+        $nightParts = $NightTime.Split(':')
+        $dayH = [int]$dayParts[0]; $dayM = [int]$dayParts[1]
+        $nightH = [int]$nightParts[0]; $nightM = [int]$nightParts[1]
+
+        $commonSettings = New-ScheduledTaskSettingsSet `
+            -AllowStartIfOnBatteries `
+            -DontStopIfGoingOnBatteries `
+            -StartWhenAvailable `
+            -ExecutionTimeLimit (New-TimeSpan -Minutes 2)
+
+        $baseArgs = "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$switchTarget`""
+        $principal = New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive -RunLevel Limited
+
+        Register-ScheduledTask -TaskName "CodexCCTheme-Daylight" `
+            -Action (New-ScheduledTaskAction -Execute "powershell.exe" -Argument "$baseArgs -Mode light") `
+            -Trigger (New-ScheduledTaskTrigger -Daily -At $DayTime) `
+            -Settings $commonSettings -Principal $principal `
+            -Description "Switch Codex C.C. theme to Daylight Contract at $DayTime" -Force | Out-Null
+
+        Register-ScheduledTask -TaskName "CodexCCTheme-Night" `
+            -Action (New-ScheduledTaskAction -Execute "powershell.exe" -Argument "$baseArgs -Mode dark") `
+            -Trigger (New-ScheduledTaskTrigger -Daily -At $NightTime) `
+            -Settings $commonSettings -Principal $principal `
+            -Description "Switch Codex C.C. theme to Night Chessboard at $NightTime" -Force | Out-Null
+
+        Register-ScheduledTask -TaskName "CodexCCTheme-AtLogon" `
+            -Action (New-ScheduledTaskAction -Execute "powershell.exe" -Argument "$baseArgs -Mode auto -DayHour $dayH -DayMinute $dayM -NightHour $nightH -NightMinute $nightM") `
+            -Trigger (New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME) `
+            -Settings $commonSettings -Principal $principal `
+            -Description "Sync Codex C.C. Day/Night theme on Windows logon" -Force | Out-Null
+
+        & $switchTarget -Mode auto -DayHour $dayH -DayMinute $dayM -NightHour $nightH -NightMinute $nightM | Out-Null
+        Write-Output ("[OK] Installed auto Day/Night schedule (" + $DayTime + " Daylight / " + $NightTime + " Night)")
+    }
+}
+
+if ($LaunchAfter) {
+    Start-Process -FilePath $exePath -ArgumentList "--birthday"
+    Write-Output "[OK] Launched Codex C.C. Covenant Birthday Ceremony!"
+}
+
+Write-Output "INSTALL_OK"
