@@ -82,13 +82,19 @@ $sizeKb = [math]::Round((Get-Item $exePath).Length / 1KB, 1)
 Write-Output ("[OK] Built native launcher: " + $exePath + " (" + $sizeKb + " KB)")
 
 if (-not $TestInstallDirOnly) {
-    # Pure-ASCII constructed Chinese shortcut display name: "Codex · C.C. 契约版"
-    $shortcutBase = "Codex " + [char]0x00B7 + " C.C. " + [char]0x5951 + [char]0x7EA6 + [char]0x7248
+    # Pure-ASCII constructed shortcut display name: "Codex · C.C."
+    $shortcutBase = "Codex " + [char]0x00B7 + " C.C."
+    $legacyBase = "Codex " + [char]0x00B7 + " C.C. " + [char]0x5951 + [char]0x7EA6 + [char]0x7248
     $shortcutDesc = "Code Geass - C.C. Geass Covenant Edition for OpenAI Codex Desktop"
 
     $desktopDir = [Environment]::GetFolderPath("Desktop")
     $startMenuDir = Join-Path ([Environment]::GetFolderPath("Programs")) "Codex C.C. Covenant"
     New-Item -ItemType Directory -Force -Path $startMenuDir | Out-Null
+
+    # Clean up legacy shortcut name if present from an earlier install
+    foreach ($oldLnk in @((Join-Path $desktopDir ($legacyBase + ".lnk")), (Join-Path $startMenuDir ($legacyBase + ".lnk")))) {
+        if (Test-Path $oldLnk) { Remove-Item $oldLnk -Force -ErrorAction SilentlyContinue }
+    }
 
     $wsh = New-Object -ComObject WScript.Shell
 

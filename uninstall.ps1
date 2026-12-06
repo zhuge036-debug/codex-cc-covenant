@@ -22,10 +22,16 @@ foreach ($task in @("CodexCCTheme-Daylight", "CodexCCTheme-Night", "CodexCCTheme
     Unregister-ScheduledTask -TaskName $task -Confirm:$false -ErrorAction SilentlyContinue
 }
 
-# 3. Remove Desktop & Start Menu shortcuts
-$shortcutBase = "Codex " + [char]0x00B7 + " C.C. " + [char]0x5951 + [char]0x7EA6 + [char]0x7248
-$desktopLnk = Join-Path ([Environment]::GetFolderPath("Desktop")) ($shortcutBase + ".lnk")
-if (Test-Path $desktopLnk) { Remove-Item $desktopLnk -Force }
+# 3. Remove Desktop & Start Menu shortcuts (both current and legacy names)
+$desktopDir = [Environment]::GetFolderPath("Desktop")
+$shortcutNames = @(
+    ("Codex " + [char]0x00B7 + " C.C."),
+    ("Codex " + [char]0x00B7 + " C.C. " + [char]0x5951 + [char]0x7EA6 + [char]0x7248)
+)
+foreach ($name in $shortcutNames) {
+    $desktopLnk = Join-Path $desktopDir ($name + ".lnk")
+    if (Test-Path $desktopLnk) { Remove-Item $desktopLnk -Force }
+}
 
 $startMenuDir = Join-Path ([Environment]::GetFolderPath("Programs")) "Codex C.C. Covenant"
 if (Test-Path $startMenuDir) { Remove-Item $startMenuDir -Recurse -Force }
