@@ -10,6 +10,7 @@ using System.Net.WebSockets;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Web.Script.Serialization;
@@ -17,9 +18,23 @@ using System.Windows.Forms;
 
 namespace CodexCCGeass
 {
+    [ComImport]
+    [Guid("2e941141-7f97-4756-ba1d-9decde894a3d")]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    internal interface IApplicationActivationManager
+    {
+        void ActivateApplication(
+            [In, MarshalAs(UnmanagedType.LPWStr)] string appUserModelId,
+            [In, MarshalAs(UnmanagedType.LPWStr)] string arguments,
+            [In] uint options,
+            out uint processId);
+    }
+
     internal static class NativeWin32
     {
         public const int SW_RESTORE = 9;
+        private const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
+        private static readonly Guid CLSID_ApplicationActivationManager = new Guid("45BA127D-10A8-46EA-8AB7-56EA9078943C");
 
         [DllImport("user32.dll")]
         public static extern bool SetForegroundWindow(IntPtr hWnd);
@@ -30,14 +45,122 @@ namespace CodexCCGeass
         [DllImport("user32.dll")]
         public static extern bool IsIconic(IntPtr hWnd);
 
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern IntPtr OpenProcess(uint dwDesiredAccess, bool bInheritHandle, int dwProcessId);
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        private static extern bool QueryFullProcessImageName(IntPtr hProcess, uint dwFlags, StringBuilder lpExeName, ref int lpdwSize);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool CloseHandle(IntPtr hObject);
+
+        public static string GetProcessImagePath(Process p)
+        {
+            if (p == null) return null;
+            IntPtr hProc = IntPtr.Zero;
+            try
+            {
+                hProc = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, p.Id);
+                if (hProc != IntPtr.Zero)
+                {
+                    StringBuilder sb = new StringBuilder(1024);
+                    int capacity = sb.Capacity;
+                    if (QueryFullProcessImageName(hProc, 0, sb, ref capacity) && capacity > 0)
+                    {
+                        return sb.ToString();
+                    }
+                }
+            }
+            catch { }
+            finally
+            {
+                if (hProc != IntPtr.Zero)
+                {
+                    try { CloseHandle(hProc); } catch { }
+                }
+            }
+
+            try
+            {
+                return p.MainModule != null ? p.MainModule.FileName : null;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        public static bool IsCodexShellPath(string path)
+        {
+            if (string.IsNullOrEmpty(path)) return false;
+            string lower = path.ToLowerInvariant().Replace('/', '\\');
+            if (lower.IndexOf("\\openai.codex", StringComparison.Ordinal) < 0)
+            {
+                // Non-Store Electron fallback installs under %LOCALAPPDATA%\Programs\*Codex*
+                if (lower.IndexOf("\\openai\\codex\\codex.exe", StringComparison.Ordinal) >= 0 ||
+                    lower.EndsWith("\\codex\\codex.exe", StringComparison.Ordinal))
+                {
+                    return lower.IndexOf("\\resources\\codex.exe", StringComparison.Ordinal) < 0;
+                }
+                return false;
+            }
+            if (lower.EndsWith("\\app\\resources\\codex.exe", StringComparison.Ordinal)) return false;
+            return lower.EndsWith("\\app\\chatgpt.exe", StringComparison.Ordinal) ||
+                   lower.EndsWith("\\app\\codex.exe", StringComparison.Ordinal);
+        }
+
+        public static bool IsCodexShellProcess(Process p)
+        {
+            return IsCodexShellPath(GetProcessImagePath(p));
+        }
+
+        public static List<Process> FindRunningCodexShellProcesses()
+        {
+            List<Process> matched = new List<Process>();
+            string[] names = new string[] { "ChatGPT", "Codex" };
+            for (int n = 0; n < names.Length; n++)
+            {
+                try
+                {
+                    Process[] procs = Process.GetProcessesByName(names[n]);
+                    for (int i = 0; i < procs.Length; i++)
+                    {
+                        if (IsCodexShellProcess(procs[i]))
+                        {
+                            matched.Add(procs[i]);
+                        }
+                    }
+                }
+                catch { }
+            }
+            return matched;
+        }
+
+        public static uint ActivateStoreApplication(string packageFamilyName, string arguments)
+        {
+            if (string.IsNullOrEmpty(packageFamilyName))
+            {
+                throw new InvalidOperationException("Missing PackageFamilyName for Store activation.");
+            }
+            Type aamType = Type.GetTypeFromCLSID(CLSID_ApplicationActivationManager);
+            if (aamType == null)
+            {
+                throw new InvalidOperationException("ApplicationActivationManager COM type is unavailable.");
+            }
+            IApplicationActivationManager mgr = (IApplicationActivationManager)Activator.CreateInstance(aamType);
+            uint pid;
+            mgr.ActivateApplication(packageFamilyName + "!App", arguments ?? "", 0, out pid);
+            return pid;
+        }
+
         public static void BringCodexToFront()
         {
             try
             {
-                Process[] procs = Process.GetProcessesByName("Codex");
-                for (int i = 0; i < procs.Length; i++)
+                List<Process> shells = FindRunningCodexShellProcesses();
+                for (int i = 0; i < shells.Count; i++)
                 {
-                    IntPtr h = procs[i].MainWindowHandle;
+                    IntPtr h = shells[i].MainWindowHandle;
                     if (h != IntPtr.Zero)
                     {
                         if (IsIconic(h)) ShowWindow(h, SW_RESTORE);
@@ -45,9 +168,31 @@ namespace CodexCCGeass
                         return;
                     }
                 }
+
+                string[] names = new string[] { "Codex", "ChatGPT" };
+                for (int n = 0; n < names.Length; n++)
+                {
+                    Process[] procs = Process.GetProcessesByName(names[n]);
+                    for (int i = 0; i < procs.Length; i++)
+                    {
+                        IntPtr h = procs[i].MainWindowHandle;
+                        if (h != IntPtr.Zero)
+                        {
+                            if (IsIconic(h)) ShowWindow(h, SW_RESTORE);
+                            SetForegroundWindow(h);
+                            return;
+                        }
+                    }
+                }
             }
             catch { }
         }
+    }
+
+    internal sealed class CodexInstallInfo
+    {
+        public string ExePath;
+        public string PackageFamilyName;
     }
 
     internal sealed class CdpClient : IDisposable
@@ -208,8 +353,11 @@ namespace CodexCCGeass
             {
                 if (!quiet)
                 {
+                    string hint = (ex is FileNotFoundException)
+                        ? "\n\n请确认电脑已安装 OpenAI Codex 桌面客户端。"
+                        : "\n\n如果 Codex 正在后台更新或刚启动，请稍候几秒再试一次。";
                     MessageBox.Show(
-                        "启动 Codex · C.C. 契约版时遇到一点小状况：\n\n" + ex.Message + "\n\n请确认电脑已安装 OpenAI Codex 桌面客户端。",
+                        "启动 Codex · C.C. 时遇到一点小状况：\n\n" + ex.Message + hint,
                         "Code Geass · C.C. Covenant",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Warning
@@ -276,45 +424,104 @@ namespace CodexCCGeass
             return sb.ToString();
         }
 
-        private static string ResolveCodexExe()
+        private static string PickCodexExeInPackageRoot(string loc)
         {
+            if (string.IsNullOrEmpty(loc)) return null;
+
+            // Codex v26.1201+ (Owl Shell) runs app\ChatGPT.exe; app\Codex.exe is a ~20 KB updater trampoline!
+            string chatGptExe = Path.Combine(loc, "app", "ChatGPT.exe");
+            if (File.Exists(chatGptExe)) return chatGptExe;
+
+            string appCodexExe = Path.Combine(loc, "app", "Codex.exe");
+            if (File.Exists(appCodexExe))
+            {
+                try
+                {
+                    if (new FileInfo(appCodexExe).Length > 200 * 1024) return appCodexExe;
+                }
+                catch { }
+            }
+
+            string rootCodexExe = Path.Combine(loc, "Codex.exe");
+            if (File.Exists(rootCodexExe))
+            {
+                try
+                {
+                    if (new FileInfo(rootCodexExe).Length > 200 * 1024) return rootCodexExe;
+                }
+                catch { }
+            }
+
+            return null;
+        }
+
+        private static CodexInstallInfo ResolveCodexInstall()
+        {
+            CodexInstallInfo info = new CodexInstallInfo();
+
             // Method 1: Ask Windows AppX package manager for the latest OpenAI.Codex package
             try
             {
                 ProcessStartInfo psi = new ProcessStartInfo();
                 psi.FileName = "powershell.exe";
-                psi.Arguments = "-NoProfile -ExecutionPolicy Bypass -Command \"(Get-AppxPackage OpenAI.Codex | Sort-Object Version -Descending | Select-Object -First 1).InstallLocation\"";
+                psi.Arguments = "-NoProfile -ExecutionPolicy Bypass -Command \"$p = Get-AppxPackage OpenAI.Codex | Sort-Object Version -Descending | Select-Object -First 1; if ($p) { Write-Output ($p.InstallLocation + '|' + $p.PackageFamilyName) }\"";
                 psi.UseShellExecute = false;
                 psi.CreateNoWindow = true;
                 psi.RedirectStandardOutput = true;
                 psi.StandardOutputEncoding = Encoding.UTF8;
                 using (Process p = Process.Start(psi))
                 {
-                    string loc = p.StandardOutput.ReadToEnd().Trim();
+                    string raw = p.StandardOutput.ReadToEnd().Trim();
                     p.WaitForExit(5000);
-                    if (!string.IsNullOrEmpty(loc))
+                    if (!string.IsNullOrEmpty(raw))
                     {
-                        string c1 = Path.Combine(loc, "app", "Codex.exe");
-                        if (File.Exists(c1)) return c1;
-                        string c2 = Path.Combine(loc, "Codex.exe");
-                        if (File.Exists(c2)) return c2;
+                        string[] parts = raw.Split('|');
+                        string loc = parts.Length > 0 ? parts[0].Trim() : "";
+                        string pfn = parts.Length > 1 ? parts[1].Trim() : "";
+                        if (!string.IsNullOrEmpty(pfn)) info.PackageFamilyName = pfn;
+                        string found = PickCodexExeInPackageRoot(loc);
+                        if (!string.IsNullOrEmpty(found))
+                        {
+                            info.ExePath = found;
+                            return info;
+                        }
                     }
                 }
             }
             catch { }
 
-            // Method 2: Check running Codex process path if available
+            // Method 2: Check running OpenAI.Codex shell process path (ChatGPT.exe / Codex.exe)
             try
             {
-                Process[] procs = Process.GetProcessesByName("Codex");
-                for (int i = 0; i < procs.Length; i++)
+                List<Process> running = NativeWin32.FindRunningCodexShellProcesses();
+                for (int i = 0; i < running.Count; i++)
                 {
-                    try
+                    string fn = NativeWin32.GetProcessImagePath(running[i]);
+                    if (!string.IsNullOrEmpty(fn) && File.Exists(fn))
                     {
-                        string fn = procs[i].MainModule.FileName;
-                        if (!string.IsNullOrEmpty(fn) && File.Exists(fn)) return fn;
+                        info.ExePath = fn;
+                        return info;
                     }
-                    catch { }
+                }
+            }
+            catch { }
+
+            // Method 3: Check non-Store standalone install paths
+            try
+            {
+                string localApp = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+                string[] fallbacks = new string[]
+                {
+                    Path.Combine(localApp, "Programs", "OpenAI", "Codex", "Codex.exe"),
+                    Path.Combine(localApp, "Programs", "Codex", "Codex.exe")
+                };
+                for (int i = 0; i < fallbacks.Length; i++)
+                {
+                    if (File.Exists(fallbacks[i]))
+                    {
+                        info.ExePath = fallbacks[i];
+                        return info;
+                    }
                 }
             }
             catch { }
@@ -324,7 +531,8 @@ namespace CodexCCGeass
 
         private static async Task<List<Dictionary<string, object>>> ListPageTargetsAsync(HttpClient http, int port)
         {
-            List<Dictionary<string, object>> pages = new List<Dictionary<string, object>>();
+            List<Dictionary<string, object>> primary = new List<Dictionary<string, object>>();
+            List<Dictionary<string, object>> secondary = new List<Dictionary<string, object>>();
             try
             {
                 string raw = await http.GetStringAsync("http://127.0.0.1:" + port + "/json/list");
@@ -335,39 +543,133 @@ namespace CodexCCGeass
                     for (int i = 0; i < items.Length; i++)
                     {
                         Dictionary<string, object> d = items[i] as Dictionary<string, object>;
-                        if (d != null && d.ContainsKey("type") && "page".Equals(d["type"]) &&
-                            d.ContainsKey("webSocketDebuggerUrl") && d["webSocketDebuggerUrl"] != null)
+                        if (d == null || !"page".Equals(d.ContainsKey("type") ? d["type"] : null)) continue;
+                        if (!d.ContainsKey("webSocketDebuggerUrl") || d["webSocketDebuggerUrl"] == null) continue;
+
+                        string url = (d.ContainsKey("url") && d["url"] != null) ? d["url"].ToString() : "";
+                        string lowerUrl = url.ToLowerInvariant();
+                        // Exclude hidden auxiliary surfaces (avatar overlay & devtools)
+                        if (lowerUrl.IndexOf("avatar-overlay", StringComparison.Ordinal) >= 0) continue;
+                        if (lowerUrl.StartsWith("devtools://", StringComparison.Ordinal)) continue;
+
+                        if (lowerUrl.StartsWith("app://", StringComparison.Ordinal))
                         {
-                            pages.Add(d);
+                            primary.Add(d);
+                        }
+                        else
+                        {
+                            secondary.Add(d);
                         }
                     }
                 }
             }
             catch { }
-            return pages;
+
+            for (int i = 0; i < secondary.Count; i++) primary.Add(secondary[i]);
+            return primary;
+        }
+
+        private static List<int> QueryRunningCdpPorts()
+        {
+            List<int> ports = new List<int>();
+            try
+            {
+                ProcessStartInfo psi = new ProcessStartInfo();
+                psi.FileName = "powershell.exe";
+                psi.Arguments = "-NoProfile -ExecutionPolicy Bypass -Command \"Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -like '*OpenAI.Codex*\\app\\*' -and ($_.Name -eq 'ChatGPT.exe' -or $_.Name -eq 'Codex.exe') -and $_.CommandLine -match '--remote-debugging-port=(\\d+)' } | ForEach-Object { $Matches[1] }\"";
+                psi.UseShellExecute = false;
+                psi.CreateNoWindow = true;
+                psi.RedirectStandardOutput = true;
+                psi.StandardOutputEncoding = Encoding.UTF8;
+                using (Process p = Process.Start(psi))
+                {
+                    string outStr = p.StandardOutput.ReadToEnd();
+                    p.WaitForExit(3500);
+                    string[] lines = outStr.Split(new char[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+                    for (int i = 0; i < lines.Length; i++)
+                    {
+                        int parsed;
+                        if (int.TryParse(lines[i].Trim(), out parsed) && parsed > 0 && !ports.Contains(parsed))
+                        {
+                            ports.Add(parsed);
+                        }
+                    }
+                }
+            }
+            catch { }
+            return ports;
+        }
+
+        private static void KillCodexShellViaPowershell()
+        {
+            try
+            {
+                ProcessStartInfo psi = new ProcessStartInfo();
+                psi.FileName = "powershell.exe";
+                psi.Arguments = "-NoProfile -ExecutionPolicy Bypass -Command \"Get-CimInstance Win32_Process | Where-Object { ($_.Name -eq 'ChatGPT.exe' -or $_.Name -eq 'Codex.exe') -and ($_.ExecutablePath -like '*OpenAI.Codex*\\app\\ChatGPT.exe' -or $_.ExecutablePath -like '*OpenAI.Codex*\\app\\Codex.exe') } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }\"";
+                psi.UseShellExecute = false;
+                psi.CreateNoWindow = true;
+                using (Process p = Process.Start(psi))
+                {
+                    p.WaitForExit(3000);
+                }
+            }
+            catch { }
         }
 
         private static void CloseNonCdpCodex()
         {
             try
             {
-                Process[] procs = Process.GetProcessesByName("Codex");
-                if (procs.Length == 0) return;
-                for (int i = 0; i < procs.Length; i++)
+                List<Process> shells = NativeWin32.FindRunningCodexShellProcesses();
+                if (shells.Count > 0)
                 {
-                    try { procs[i].CloseMainWindow(); } catch { }
-                }
-                Thread.Sleep(450);
-                procs = Process.GetProcessesByName("Codex");
-                for (int i = 0; i < procs.Length; i++)
-                {
-                    try
+                    for (int i = 0; i < shells.Count; i++)
                     {
-                        if (!procs[i].HasExited) procs[i].Kill();
+                        try
+                        {
+                            if (shells[i].MainWindowHandle != IntPtr.Zero)
+                            {
+                                shells[i].CloseMainWindow();
+                            }
+                        }
+                        catch { }
                     }
-                    catch { }
+
+                    DateTime graceDeadline = DateTime.UtcNow.AddMilliseconds(1100);
+                    while (DateTime.UtcNow < graceDeadline)
+                    {
+                        if (NativeWin32.FindRunningCodexShellProcesses().Count == 0)
+                        {
+                            Thread.Sleep(250);
+                            return;
+                        }
+                        Thread.Sleep(120);
+                    }
+
+                    shells = NativeWin32.FindRunningCodexShellProcesses();
+                    for (int i = 0; i < shells.Count; i++)
+                    {
+                        try
+                        {
+                            if (!shells[i].HasExited) shells[i].Kill();
+                        }
+                        catch { }
+                    }
                 }
-                Thread.Sleep(550);
+                else
+                {
+                    // Fallback in case process query was blocked on a hardened configuration
+                    KillCodexShellViaPowershell();
+                }
+
+                DateTime waitDead = DateTime.UtcNow.AddMilliseconds(3500);
+                while (DateTime.UtcNow < waitDead)
+                {
+                    if (NativeWin32.FindRunningCodexShellProcesses().Count == 0) break;
+                    Thread.Sleep(120);
+                }
+                Thread.Sleep(260);
             }
             catch { }
         }
@@ -498,10 +800,26 @@ namespace CodexCCGeass
         private static async Task RunAsync(int port, bool restoreMode, bool forceIntro, bool forceBirthday, bool noIntro, bool noLaunch)
         {
             using (HttpClient http = CreateLoopbackHttpClient())
-            using (CancellationTokenSource cts = new CancellationTokenSource(TimeSpan.FromSeconds(45)))
+            using (CancellationTokenSource cts = new CancellationTokenSource(TimeSpan.FromSeconds(50)))
             {
                 List<Dictionary<string, object>> targets = await ListPageTargetsAsync(http, port);
                 bool freshlyLaunched = false;
+
+                // If Codex is already running on a custom CDP port (e.g. via Codex Proxy Launch Deck), reuse it!
+                if (targets.Count == 0 && NativeWin32.FindRunningCodexShellProcesses().Count > 0)
+                {
+                    List<int> activePorts = QueryRunningCdpPorts();
+                    for (int i = 0; i < activePorts.Count; i++)
+                    {
+                        List<Dictionary<string, object>> alt = await ListPageTargetsAsync(http, activePorts[i]);
+                        if (alt.Count > 0)
+                        {
+                            port = activePorts[i];
+                            targets = alt;
+                            break;
+                        }
+                    }
+                }
 
                 if (restoreMode)
                 {
@@ -522,17 +840,48 @@ namespace CodexCCGeass
                 {
                     if (noLaunch) throw new Exception("未检测到正在运行的 Codex 调试端口（127.0.0.1:" + port + "）。");
 
-                    string exePath = ResolveCodexExe();
-                    // If Codex was opened earlier without CDP port, restart cleanly with local loopback CDP
+                    CodexInstallInfo install = ResolveCodexInstall();
+                    // If Codex was opened earlier without CDP port, close only its shell process cleanly first
                     CloseNonCdpCodex();
 
-                    ProcessStartInfo psi = new ProcessStartInfo();
-                    psi.FileName = exePath;
-                    psi.Arguments = "--remote-debugging-port=" + port + " --remote-debugging-address=127.0.0.1";
-                    psi.UseShellExecute = true;
-                    Process.Start(psi);
+                    string launchArgs = "--remote-debugging-port=" + port + " --remote-debugging-address=127.0.0.1";
+                    bool started = false;
+                    Exception directErr = null;
+                    try
+                    {
+                        ProcessStartInfo psi = new ProcessStartInfo();
+                        psi.FileName = install.ExePath;
+                        psi.Arguments = launchArgs;
+                        psi.WorkingDirectory = Path.GetDirectoryName(install.ExePath);
+                        psi.UseShellExecute = true;
+                        Process.Start(psi);
+                        started = true;
+                    }
+                    catch (Exception ex)
+                    {
+                        directErr = ex;
+                    }
 
-                    DateTime deadline = DateTime.UtcNow.AddSeconds(25);
+                    if (!started && !string.IsNullOrEmpty(install.PackageFamilyName))
+                    {
+                        try
+                        {
+                            NativeWin32.ActivateStoreApplication(install.PackageFamilyName, launchArgs);
+                            started = true;
+                        }
+                        catch (Exception aamErr)
+                        {
+                            throw new Exception(
+                                "无法拉起 Codex 桌面客户端（直接启动与 Store COM 激活均失败）：" +
+                                (directErr != null ? directErr.Message : "") + " / " + aamErr.Message);
+                        }
+                    }
+                    else if (!started && directErr != null)
+                    {
+                        throw directErr;
+                    }
+
+                    DateTime deadline = DateTime.UtcNow.AddSeconds(28);
                     while (DateTime.UtcNow < deadline)
                     {
                         await Task.Delay(180, cts.Token);
@@ -546,7 +895,8 @@ namespace CodexCCGeass
                     }
                     if (targets.Count == 0)
                     {
-                        throw new TimeoutException("等待 Codex 窗口启动超时，请重试一次。");
+                        throw new TimeoutException(
+                            "等待 Codex 调试端口响应超时（127.0.0.1:" + port + "）。目标程序：" + Path.GetFileName(install.ExePath));
                     }
                 }
 

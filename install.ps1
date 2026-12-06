@@ -149,13 +149,13 @@ if (-not $TestInstallDirOnly) {
             -Action (New-ScheduledTaskAction -Execute "powershell.exe" -Argument "$baseArgs -Mode light") `
             -Trigger (New-ScheduledTaskTrigger -Daily -At $DayTime) `
             -Settings $commonSettings -Principal $principal `
-            -Description "Switch Codex C.C. theme to Daylight Contract at $DayTime" -Force | Out-Null
+            -Description "Switch Codex C.C. theme to Daylight Mode at $DayTime" -Force | Out-Null
 
         Register-ScheduledTask -TaskName "CodexCCTheme-Night" `
             -Action (New-ScheduledTaskAction -Execute "powershell.exe" -Argument "$baseArgs -Mode dark") `
             -Trigger (New-ScheduledTaskTrigger -Daily -At $NightTime) `
             -Settings $commonSettings -Principal $principal `
-            -Description "Switch Codex C.C. theme to Night Chessboard at $NightTime" -Force | Out-Null
+            -Description "Switch Codex C.C. theme to Night Mode at $NightTime" -Force | Out-Null
 
         Register-ScheduledTask -TaskName "CodexCCTheme-AtLogon" `
             -Action (New-ScheduledTaskAction -Execute "powershell.exe" -Argument "$baseArgs -Mode auto -DayHour $dayH -DayMinute $dayM -NightHour $nightH -NightMinute $nightM") `

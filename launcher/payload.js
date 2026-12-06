@@ -895,8 +895,8 @@ html[data-theme="light"] #${PLAQUE_BTN_ID}:hover .cc-plaque-text {
     };
 
     const transitionCss = buildCeremonyCss(true);
-    const darkHtml = buildCinematicCeremonyHtml(false, 'NIGHT CHESSBOARD · 暗夜棋盘晚宴');
-    const lightHtml = buildCinematicCeremonyHtml(false, 'DAYLIGHT CONTRACT · 白昼纯白契约');
+    const darkHtml = buildCinematicCeremonyHtml(false, 'NIGHT MODE · 暗夜模式');
+    const lightHtml = buildCinematicCeremonyHtml(false, 'DAYLIGHT MODE · 白昼模式');
 
     let isTransitioning = false;
     const playTransitionAndSwitch = (nextMode) => {
@@ -982,6 +982,295 @@ html[data-theme="light"] #${PLAQUE_BTN_ID}:hover .cc-plaque-text {
         isTransitioning = false;
       });
     };
+
+    // Strict precedence: check xhigh/ultra/max BEFORE high/medium/low!
+    const EFFORT_KEYWORDS = [
+      ['ultra', 6], ['超级', 6],
+      ['max', 5], ['极限', 5], ['极端', 5],
+      ['xhigh', 4], ['extra high', 4], ['extra_high', 4], ['extra-high', 4], ['超高', 4], ['极高', 4],
+      ['high', 3], ['extended', 3], ['深度', 3], ['扩展', 3], ['高', 3],
+      ['medium', 2], ['standard', 2], ['中等', 2], ['标准', 2], ['中', 2],
+      ['none', 1], ['minimal', 1], ['low', 1], ['light', 1], ['极低', 1], ['轻度', 1], ['轻', 1], ['低', 1], ['无', 1]
+    ];
+
+    const mapEffortTextToTier = (raw) => {
+      if (!raw) return 0;
+      const s = String(raw).trim().toLowerCase();
+      if (!s) return 0;
+      for (const pair of EFFORT_KEYWORDS) {
+        if (s === pair[0] || s.includes(pair[0])) return pair[1];
+      }
+      return 0;
+    };
+
+    const resolveSliderTier = (root, dropdown) => {
+      if (!root) return 1;
+      if (root.getAttribute('data-highlighted') === 'true') return 6;
+
+      const scope = dropdown || root.closest('.ModelPickerDropdownContent-BBm8p1') || root.parentElement;
+      if (scope) {
+        const viewLbl = scope.querySelector('.ViewToggleEffortLabel-mpNoee');
+        if (viewLbl) {
+          if (viewLbl.getAttribute('data-maximum') === 'true') return 6;
+          const byViewLbl = mapEffortTextToTier(viewLbl.textContent);
+          if (byViewLbl > 0) return byViewLbl;
+        }
+
+        const fittedList = scope.querySelectorAll('.FittedEffort-azuwm7');
+        let bestVisible = null;
+        let bestOp = 0.25;
+        for (let i = 0; i < fittedList.length; i++) {
+          const el = fittedList[i];
+          const cs = getComputedStyle(el);
+          const op = parseFloat(cs.opacity || '0');
+          if (op > bestOp) {
+            bestOp = op;
+            bestVisible = el;
+          }
+        }
+        if (bestVisible) {
+          const attrEffort = bestVisible.getAttribute('data-reasoning-effort');
+          const byAttr = mapEffortTextToTier(attrEffort);
+          if (byAttr > 0) return byAttr;
+          const byText = mapEffortTextToTier(bestVisible.textContent);
+          if (byText > 0) return byText;
+        }
+      }
+
+      const sliderInput = root.querySelector('[role="slider"], input[type="range"]');
+      if (sliderInput) {
+        const byValueText = mapEffortTextToTier(sliderInput.getAttribute('aria-valuetext'));
+        if (byValueText > 0) return byValueText;
+        const vNow = parseFloat(sliderInput.getAttribute('aria-valuenow'));
+        const vMin = parseFloat(sliderInput.getAttribute('aria-valuemin'));
+        const vMax = parseFloat(sliderInput.getAttribute('aria-valuemax'));
+        if (Number.isFinite(vNow) && Number.isFinite(vMin) && Number.isFinite(vMax) && vMax > vMin) {
+          if (vMin === 0 && vMax === 5) {
+            return Math.min(6, Math.max(1, Math.round(vNow) + 1));
+          }
+          const ratio = (vNow - vMin) / (vMax - vMin);
+          if (ratio <= 0.08) return 1;
+          if (ratio <= 0.34) return 2;
+          if (ratio <= 0.62) return 3;
+          if (ratio <= 0.86) return 4;
+          return 5;
+        }
+      }
+
+      const triggerBtn = document.querySelector('button[data-composer-navigation-target="reasoning"]');
+      if (triggerBtn) {
+        const bySelected = mapEffortTextToTier(triggerBtn.getAttribute('data-selected-reasoning-effort'));
+        if (bySelected > 0) return bySelected;
+      }
+
+      const ticks = root.querySelectorAll('.Tick-pg_l_t');
+      if (ticks.length > 0) {
+        let selectedCount = 0;
+        for (let i = 0; i < ticks.length; i++) {
+          if (ticks[i].getAttribute('data-selected') === 'true') selectedCount++;
+        }
+        if (ticks.length === 6) {
+          return Math.min(6, Math.max(1, selectedCount));
+        }
+        const ratio = selectedCount / ticks.length;
+        if (ratio <= 0.20) return 1;
+        if (ratio <= 0.44) return 2;
+        if (ratio <= 0.68) return 3;
+        if (ratio <= 0.88) return 4;
+        return 5;
+      }
+
+      return 1;
+    };
+
+    const SPARK_VECTORS = [
+      [-4, -27], [14, -23], [26, -12], [29, 4], [20, 20],
+      [6, 28], [-11, 26], [-25, 16], [-29, -1], [-20, -20]
+    ];
+
+    const ensureSliderOverlays = (root) => {
+      const range = root.querySelector('.Range-CJS9gM');
+      if (range && !range.querySelector('.cc-effort-motes')) {
+        const motes = document.createElement('span');
+        motes.className = 'cc-effort-motes';
+        motes.setAttribute('aria-hidden', 'true');
+        let html = '';
+        for (let i = 1; i <= 10; i++) html += '<span class="cc-em cc-em-' + i + '"></span>';
+        motes.innerHTML = html;
+        range.appendChild(motes);
+      }
+
+      const thumbScale = root.querySelector('.ThumbScale-Hvw8Fr');
+      if (thumbScale && !thumbScale.querySelector('.cc-effort-snap-burst')) {
+        const burst = document.createElement('span');
+        burst.className = 'cc-effort-snap-burst';
+        burst.setAttribute('aria-hidden', 'true');
+        let bHtml = '';
+        for (let i = 1; i <= 10; i++) bHtml += '<span class="cc-sb cc-sb-' + i + '"></span>';
+        burst.innerHTML = bHtml;
+        thumbScale.appendChild(burst);
+      }
+    };
+
+    const fireTierSnapBurst = (root, tier) => {
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      if (tier < 2 || tier > 5) return; // Tier 6 Ultra uses Codex's native 16-spark Burst-YTjw0q
+      const host = root.querySelector('.ThumbScale-Hvw8Fr .cc-effort-snap-burst');
+      if (!host) return;
+      const sparks = host.children;
+      const count = tier === 2 ? 3 : (tier === 3 ? 5 : (tier === 4 ? 7 : 10));
+      const scaleDist = tier === 2 ? 0.48 : (tier === 3 ? 0.64 : (tier === 4 ? 0.80 : 0.96));
+      const peakOp = tier === 2 ? 0.56 : (tier === 3 ? 0.70 : (tier === 4 ? 0.82 : 0.94));
+      const dur = tier === 2 ? 410 : (tier === 3 ? 460 : (tier === 4 ? 500 : 540));
+
+      for (let i = 0; i < sparks.length; i++) {
+        const sp = sparks[i];
+        if (i >= count || typeof sp.animate !== 'function') continue;
+        const vec = SPARK_VECTORS[i % SPARK_VECTORS.length];
+        const tx = Math.round(vec[0] * scaleDist);
+        const ty = Math.round(vec[1] * scaleDist);
+        try {
+          if (sp.__ccBurstAnim) sp.__ccBurstAnim.cancel();
+          sp.__ccBurstAnim = sp.animate(
+            [
+              { opacity: 0, transform: 'translate3d(-50%, -50%, 0) scale(0.28)' },
+              { opacity: peakOp, transform: 'translate3d(-50%, -50%, 0) scale(1.18)', offset: 0.22 },
+              { opacity: 0, transform: 'translate3d(calc(-50% + ' + tx + 'px), calc(-50% + ' + ty + 'px), 0) scale(0.45)' }
+            ],
+            {
+              duration: dur,
+              delay: (i % 3) * 14,
+              easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+              fill: 'both'
+            }
+          );
+        } catch {}
+      }
+    };
+
+    const sliderPrevTier = new WeakMap();
+    const observedSliders = new WeakSet();
+    let effortSyncRaf = 0;
+
+    const syncTriggerEffortTiers = () => {
+      const reasonBtns = document.querySelectorAll('button[data-composer-navigation-target="reasoning"]');
+      for (let i = 0; i < reasonBtns.length; i++) {
+        const b = reasonBtns[i];
+        const sel = b.getAttribute('data-selected-reasoning-effort');
+        const t = mapEffortTextToTier(sel);
+        if (t > 0) {
+          const ts = String(t);
+          if (b.getAttribute('data-cc-trigger-tier') !== ts) b.setAttribute('data-cc-trigger-tier', ts);
+          const inlineSpan = b.querySelector('.ModelPickerTriggerLabel-xR9gDc > span:last-child');
+          if (inlineSpan && inlineSpan.getAttribute('data-cc-trigger-tier') !== ts) {
+            inlineSpan.setAttribute('data-cc-trigger-tier', ts);
+          }
+        } else {
+          b.removeAttribute('data-cc-trigger-tier');
+        }
+      }
+
+      const layersList = document.querySelectorAll('.ModelPickerTriggerEffortLayers-NpVbKj');
+      for (let i = 0; i < layersList.length; i++) {
+        const layers = layersList[i];
+        const items = layers.querySelectorAll('.ModelPickerTriggerEffortText-A0zjPh');
+        let activeTier = 0;
+        let bestOp = 0.25;
+        for (let j = 0; j < items.length; j++) {
+          const item = items[j];
+          const isMax = item.getAttribute('data-max-effort') === 'true';
+          let t = isMax ? 6 : mapEffortTextToTier(item.textContent);
+          if (t > 0) item.setAttribute('data-cc-trigger-tier', String(t));
+          const op = parseFloat(getComputedStyle(item).opacity || '0');
+          if (op > bestOp) {
+            bestOp = op;
+            activeTier = t;
+          }
+        }
+        const labelBtn = layers.closest('button') || layers.closest('.ModelPickerTriggerEffortLabel-xGzgW7');
+        if (labelBtn) {
+          if (activeTier > 0) labelBtn.setAttribute('data-cc-trigger-tier', String(activeTier));
+          else labelBtn.removeAttribute('data-cc-trigger-tier');
+        }
+      }
+    };
+
+    const syncEffortSlidersNow = () => {
+      effortSyncRaf = 0;
+      const sliders = document.querySelectorAll('.Root-MhaajB');
+      for (let i = 0; i < sliders.length; i++) {
+        const root = sliders[i];
+        const dropdown = root.closest('.ModelPickerDropdownContent-BBm8p1');
+        ensureSliderOverlays(root);
+
+        if (!observedSliders.has(root)) {
+          observedSliders.add(root);
+          const onInteract = () => scheduleEffortSync();
+          root.addEventListener('pointerdown', onInteract, true);
+          root.addEventListener('pointermove', onInteract, true);
+          root.addEventListener('pointerup', onInteract, true);
+          root.addEventListener('input', onInteract, true);
+          root.addEventListener('click', onInteract, true);
+          root.addEventListener('keydown', onInteract, true);
+        }
+
+        const tier = resolveSliderTier(root, dropdown);
+        const prev = sliderPrevTier.has(root) ? sliderPrevTier.get(root) : tier;
+        const tierStr = String(tier);
+        if (root.getAttribute('data-cc-effort-tier') !== tierStr) {
+          root.setAttribute('data-cc-effort-tier', tierStr);
+        }
+        if (dropdown && dropdown.getAttribute('data-cc-effort-tier') !== tierStr) {
+          dropdown.setAttribute('data-cc-effort-tier', tierStr);
+        }
+        if (sliderPrevTier.has(root) && tier > prev) {
+          fireTierSnapBurst(root, tier);
+        }
+        sliderPrevTier.set(root, tier);
+      }
+      syncTriggerEffortTiers();
+    };
+
+    const scheduleEffortSync = () => {
+      if (effortSyncRaf) return;
+      effortSyncRaf = requestAnimationFrame(syncEffortSlidersNow);
+    };
+
+    const effortMutationObs = new MutationObserver((mutations) => {
+      for (let i = 0; i < mutations.length; i++) {
+        const m = mutations[i];
+        if (m.type === 'childList') {
+          scheduleEffortSync();
+          return;
+        }
+        if (m.type === 'attributes') {
+          const target = m.target;
+          if (!target || !target.classList) continue;
+          if (
+            target.classList.contains('Root-MhaajB') ||
+            target.classList.contains('Tick-pg_l_t') ||
+            target.classList.contains('FittedEffort-azuwm7') ||
+            target.classList.contains('ViewToggleEffortLabel-mpNoee') ||
+            target.classList.contains('ModelPickerTriggerEffortText-A0zjPh') ||
+            target.getAttribute('role') === 'slider' ||
+            target.getAttribute('data-composer-navigation-target') === 'reasoning'
+          ) {
+            scheduleEffortSync();
+            return;
+          }
+        }
+      }
+    });
+
+    if (document.body) {
+      effortMutationObs.observe(document.body, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['data-highlighted', 'data-selected', 'aria-valuenow', 'aria-valuetext', 'data-reasoning-effort', 'data-selected-reasoning-effort', 'data-max-effort', 'data-maximum', 'style']
+      });
+    }
+    scheduleEffortSync();
 
     const onToggleClick = () => {
       const nextMode = getCurrentMode() === 'dark' ? 'light' : 'dark';
@@ -1097,6 +1386,8 @@ html[data-theme="light"] #${PLAQUE_BTN_ID}:hover .cc-plaque-text {
     window.__ccGeassRelicsCleanup = () => {
       clearTimeout(predecodeTimer);
       cancelPulseAnims();
+      if (effortSyncRaf) cancelAnimationFrame(effortSyncRaf);
+      try { effortMutationObs.disconnect(); } catch {}
       document.removeEventListener('keydown', onKeyDown, true);
       document.removeEventListener('click', onClick, true);
       if (typeof unsubNativeSystemTheme === 'function') {

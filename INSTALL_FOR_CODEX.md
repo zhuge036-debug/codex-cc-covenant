@@ -27,6 +27,6 @@ Once `INSTALL_OK` is confirmed, reply warmly in Chinese with these clear, beginn
 2. Tell her to look at her **Windows 桌面**，找到全新的绯红鎏金 Geass 专属图标 **「Codex · C.C.」**（右键该图标可以选「固定到任务栏」，以后就像点原版客户端一样直接点它打开）。
 3. Invite her to **现在就双击桌面上的「Codex · C.C.」图标**——首次打开会自动为她播放专属的 **生日契约唤醒仪式**！
 4. Mention 3 delightful little details she can play with:
-   - **左下角 Geass 小图标**：轻轻一点，随时优雅切换 **白昼《纯白契约》** 与 **暗夜《棋盘晚宴》**（平时每天早 07:00 / 晚 19:00 也会自动切换）。
+   - **左下角 Geass 小图标**：轻轻一点，随时优雅切换 **白昼模式** 与 **暗夜模式**（平时每天早 07:00 / 晚 19:00 也会自动切换）。
    - **顶部中央的 `CODE GEASS · C.C. COVENANT` 铭牌与绯红 Geass 印记**：隐藏生日彩蛋！以后想什么时候重温生日祝福动画，直接点它就能再播一遍。
    - **随时无损还原**：开始菜单的 `Codex C.C. Covenant` 文件夹里配有「还原 Codex 原版」，一键恢复如初。
