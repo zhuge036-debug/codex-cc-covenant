@@ -48,6 +48,10 @@ $iconTarget = Join-Path $installDir "cc-geass-app-icon.ico"
 $switchTarget = Join-Path $installDir "switch-mode.ps1"
 $uninstallTarget = Join-Path $installDir "uninstall.ps1"
 
+# Stop any running launcher/taskbar-guard instance so exe/ico overwrite never fails
+Get-Process -Name "Codex-CC-Covenant" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+Start-Sleep -Milliseconds 250
+
 Copy-Item (Join-Path $repoRoot "assets\cc-geass-app-icon.ico") $iconTarget -Force
 Copy-Item (Join-Path $repoRoot "auto-switch\switch-mode.ps1") $switchTarget -Force
 Copy-Item (Join-Path $repoRoot "uninstall.ps1") $uninstallTarget -Force
@@ -70,6 +74,7 @@ $compileArgs = @(
     ("/resource:" + (Join-Path $repoRoot "assets\cc-night-chessboard-fast.webp") + ",cc-night-chessboard-fast.webp"),
     ("/resource:" + (Join-Path $repoRoot "assets\geass-sigil-gold.png") + ",geass-sigil-gold.png"),
     ("/resource:" + (Join-Path $repoRoot "assets\geass-sigil-crimson.png") + ",geass-sigil-crimson.png"),
+    ("/resource:" + $iconTarget + ",cc-geass-app-icon.ico"),
     ("/out:" + $exePath),
     (Join-Path $repoRoot "launcher\CodexCCLauncher.cs")
 )
@@ -114,6 +119,95 @@ if (-not $TestInstallDirOnly) {
     $sc2.Description = $shortcutDesc
     $sc2.Save()
 
+    foreach ($comObj in @($sc1, $sc2)) {
+        if ($null -ne $comObj) {
+            try { [void][System.Runtime.InteropServices.Marshal]::FinalReleaseComObject($comObj) } catch {}
+        }
+    }
+
+    if (-not ("CodexShortcutAumid" -as [type])) {
+        Add-Type -Language CSharp -TypeDefinition @"
+using System;
+using System.Runtime.InteropServices;
+
+public static class CodexShortcutAumid
+{
+    [StructLayout(LayoutKind.Sequential, Pack = 4)]
+    private struct PROPERTYKEY
+    {
+        public Guid fmtid;
+        public uint pid;
+    }
+
+    [StructLayout(LayoutKind.Explicit, Size = 24)]
+    private struct PROPVARIANT
+    {
+        [FieldOffset(0)] public ushort vt;
+        [FieldOffset(2)] public ushort wReserved1;
+        [FieldOffset(4)] public ushort wReserved2;
+        [FieldOffset(6)] public ushort wReserved3;
+        [FieldOffset(8)] public IntPtr ptrVal;
+    }
+
+    [ComImport]
+    [Guid("0000010b-0000-0000-C000-000000000046")]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IPersistFile
+    {
+        [PreserveSig] int GetClassID(out Guid pClassID);
+        [PreserveSig] int IsDirty();
+        [PreserveSig] int Load([MarshalAs(UnmanagedType.LPWStr)] string pszFileName, uint dwMode);
+        [PreserveSig] int Save([MarshalAs(UnmanagedType.LPWStr)] string pszFileName, [MarshalAs(UnmanagedType.Bool)] bool fRemember);
+        [PreserveSig] int SaveCompleted([MarshalAs(UnmanagedType.LPWStr)] string pszFileName);
+        [PreserveSig] int GetCurFile([MarshalAs(UnmanagedType.LPWStr)] out string ppszFileName);
+    }
+
+    [ComImport]
+    [Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99")]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IPropertyStore
+    {
+        [PreserveSig] int GetCount(out uint cProps);
+        [PreserveSig] int GetAt(uint iProp, out PROPERTYKEY pkey);
+        [PreserveSig] int GetValue(ref PROPERTYKEY key, out PROPVARIANT pv);
+        [PreserveSig] int SetValue(ref PROPERTYKEY key, ref PROPVARIANT pv);
+        [PreserveSig] int Commit();
+    }
+
+    [DllImport("ole32.dll")]
+    private static extern int PropVariantClear(ref PROPVARIANT pvar);
+
+    public static void Stamp(string lnkPath, string appId)
+    {
+        Type shellLinkType = Type.GetTypeFromCLSID(new Guid("00021401-0000-0000-C000-000000000046"));
+        object shellLink = Activator.CreateInstance(shellLinkType);
+        PROPVARIANT pv = new PROPVARIANT();
+        try
+        {
+            IPersistFile pf = (IPersistFile)shellLink;
+            Marshal.ThrowExceptionForHR(pf.Load(lnkPath, 2));
+            IPropertyStore store = (IPropertyStore)shellLink;
+            PROPERTYKEY key = new PROPERTYKEY();
+            key.fmtid = new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3");
+            key.pid = 5;
+            pv.vt = 31;
+            pv.ptrVal = Marshal.StringToCoTaskMemUni(appId);
+            Marshal.ThrowExceptionForHR(store.SetValue(ref key, ref pv));
+            Marshal.ThrowExceptionForHR(store.Commit());
+            Marshal.ThrowExceptionForHR(pf.Save(lnkPath, true));
+        }
+        finally
+        {
+            PropVariantClear(ref pv);
+            if (shellLink != null) Marshal.FinalReleaseComObject(shellLink);
+        }
+    }
+}
+"@
+    }
+    [CodexShortcutAumid]::Stamp($desktopLnk, "CodexCCGeass.Covenant.Desktop")
+    [CodexShortcutAumid]::Stamp($startLnk, "CodexCCGeass.Covenant.Desktop")
+
     # Also add an uninstall shortcut inside the Start Menu folder: "还原 Codex 原版"
     $uninstBase = [string]([char]0x8FD8) + [char]0x539F + " Codex " + [char]0x539F + [char]0x7248
     $uninstLnk = Join-Path $startMenuDir ($uninstBase + ".lnk")
@@ -123,6 +217,11 @@ if (-not $TestInstallDirOnly) {
     $sc3.WorkingDirectory = $installDir
     $sc3.Description = "Uninstall C.C. Geass Covenant shortcuts and scheduled tasks"
     $sc3.Save()
+    foreach ($comObj in @($sc3, $wsh)) {
+        if ($null -ne $comObj) {
+            try { [void][System.Runtime.InteropServices.Marshal]::FinalReleaseComObject($comObj) } catch {}
+        }
+    }
 
     Write-Output ("[OK] Created Desktop shortcut   : " + $desktopLnk)
     Write-Output ("[OK] Created Start Menu shortcut: " + $startLnk)

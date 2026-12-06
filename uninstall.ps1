@@ -17,6 +17,9 @@ if (Test-Path $exePath) {
     Start-Process -FilePath $exePath -ArgumentList "--restore --quiet" -Wait
 }
 
+Get-Process -Name "Codex-CC-Covenant" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+Start-Sleep -Milliseconds 250
+
 # 2. Remove scheduled tasks
 foreach ($task in @("CodexCCTheme-Daylight", "CodexCCTheme-Night", "CodexCCTheme-AtLogon")) {
     Unregister-ScheduledTask -TaskName $task -Confirm:$false -ErrorAction SilentlyContinue

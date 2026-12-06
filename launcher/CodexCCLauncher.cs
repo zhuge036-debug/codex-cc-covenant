@@ -30,11 +30,52 @@ namespace CodexCCGeass
             out uint processId);
     }
 
+    [StructLayout(LayoutKind.Sequential, Pack = 4)]
+    internal struct PROPERTYKEY
+    {
+        public Guid fmtid;
+        public uint pid;
+    }
+
+    [StructLayout(LayoutKind.Explicit, Size = 24)]
+    internal struct PROPVARIANT
+    {
+        [FieldOffset(0)] public ushort vt;
+        [FieldOffset(2)] public ushort wReserved1;
+        [FieldOffset(4)] public ushort wReserved2;
+        [FieldOffset(6)] public ushort wReserved3;
+        [FieldOffset(8)] public IntPtr ptrVal;
+    }
+
+    [ComImport]
+    [Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99")]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    internal interface IPropertyStore
+    {
+        [PreserveSig] int GetCount(out uint cProps);
+        [PreserveSig] int GetAt(uint iProp, out PROPERTYKEY pkey);
+        [PreserveSig] int GetValue(ref PROPERTYKEY key, out PROPVARIANT pv);
+        [PreserveSig] int SetValue(ref PROPERTYKEY key, ref PROPVARIANT pv);
+        [PreserveSig] int Commit();
+    }
+
     internal static class NativeWin32
     {
         public const int SW_RESTORE = 9;
+        public const string TaskbarAppId = "CodexCCGeass.Covenant.Desktop";
         private const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
+        private const uint IMAGE_ICON = 1;
+        private const uint LR_LOADFROMFILE = 0x0010;
+        private const uint WM_GETICON = 0x007F;
+        private const uint WM_SETICON = 0x0080;
+        private const uint SMTO_ABORTIFHUNG = 0x0002;
+        private const uint GW_OWNER = 4;
+        private const ushort VT_LPWSTR = 31;
         private static readonly Guid CLSID_ApplicationActivationManager = new Guid("45BA127D-10A8-46EA-8AB7-56EA9078943C");
+        private static readonly Guid IID_IPropertyStore = new Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99");
+        private static readonly Guid FMTID_AppUserModel = new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3");
+
+        private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
 
         [DllImport("user32.dll")]
         public static extern bool SetForegroundWindow(IntPtr hWnd);
@@ -44,6 +85,33 @@ namespace CodexCCGeass
 
         [DllImport("user32.dll")]
         public static extern bool IsIconic(IntPtr hWnd);
+
+        [DllImport("user32.dll")]
+        private static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam);
+
+        [DllImport("user32.dll")]
+        private static extern bool IsWindowVisible(IntPtr hWnd);
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr GetWindow(IntPtr hWnd, uint uCmd);
+
+        [DllImport("user32.dll")]
+        private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        private static extern IntPtr LoadImageW(IntPtr hInst, string lpszName, uint uType, int cxDesired, int cyDesired, uint fuLoad);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        public static extern bool DestroyIcon(IntPtr hIcon);
+
+        [DllImport("user32.dll", CharSet = CharSet.Auto)]
+        private static extern IntPtr SendMessageTimeout(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam, uint fuFlags, uint uTimeout, out IntPtr lpdwResult);
+
+        [DllImport("shell32.dll")]
+        private static extern int SHGetPropertyStoreForWindow(IntPtr hwnd, ref Guid riid, [MarshalAs(UnmanagedType.Interface)] out IPropertyStore ppv);
+
+        [DllImport("ole32.dll")]
+        private static extern int PropVariantClear(ref PROPVARIANT pvar);
 
         [DllImport("kernel32.dll", SetLastError = true)]
         private static extern IntPtr OpenProcess(uint dwDesiredAccess, bool bInheritHandle, int dwProcessId);
@@ -151,6 +219,138 @@ namespace CodexCCGeass
             uint pid;
             mgr.ActivateApplication(packageFamilyName + "!App", arguments ?? "", 0, out pid);
             return pid;
+        }
+
+        public static void LoadIconPair(string icoPath, out IntPtr hIconBig, out IntPtr hIconSmall)
+        {
+            hIconBig = IntPtr.Zero;
+            hIconSmall = IntPtr.Zero;
+            if (string.IsNullOrEmpty(icoPath) || !File.Exists(icoPath)) return;
+            try
+            {
+                hIconBig = LoadImageW(IntPtr.Zero, icoPath, IMAGE_ICON, 64, 64, LR_LOADFROMFILE);
+                if (hIconBig == IntPtr.Zero) hIconBig = LoadImageW(IntPtr.Zero, icoPath, IMAGE_ICON, 48, 48, LR_LOADFROMFILE);
+                hIconSmall = LoadImageW(IntPtr.Zero, icoPath, IMAGE_ICON, 32, 32, LR_LOADFROMFILE);
+                if (hIconSmall == IntPtr.Zero) hIconSmall = LoadImageW(IntPtr.Zero, icoPath, IMAGE_ICON, 16, 16, LR_LOADFROMFILE);
+            }
+            catch { }
+        }
+
+        private static void SetWindowStringProp(IPropertyStore store, uint pid, string value)
+        {
+            PROPERTYKEY key = new PROPERTYKEY();
+            key.fmtid = FMTID_AppUserModel;
+            key.pid = pid;
+            PROPVARIANT pv = new PROPVARIANT();
+            pv.vt = VT_LPWSTR;
+            pv.ptrVal = Marshal.StringToCoTaskMemUni(value ?? "");
+            try
+            {
+                store.SetValue(ref key, ref pv);
+            }
+            finally
+            {
+                PropVariantClear(ref pv);
+            }
+        }
+
+        public static List<IntPtr> FindTopLevelWindowsForPids(HashSet<int> pidSet)
+        {
+            List<IntPtr> hwnds = new List<IntPtr>();
+            if (pidSet == null || pidSet.Count == 0) return hwnds;
+            try
+            {
+                EnumWindows(delegate(IntPtr hwnd, IntPtr lParam)
+                {
+                    if (!IsWindowVisible(hwnd)) return true;
+                    if (GetWindow(hwnd, GW_OWNER) != IntPtr.Zero) return true;
+                    uint winPid;
+                    GetWindowThreadProcessId(hwnd, out winPid);
+                    if (pidSet.Contains((int)winPid))
+                    {
+                        hwnds.Add(hwnd);
+                    }
+                    return true;
+                }, IntPtr.Zero);
+            }
+            catch { }
+            return hwnds;
+        }
+
+        public static void ApplyTaskbarBrandingToWindow(IntPtr hwnd, IntPtr hIconBig, IntPtr hIconSmall, string icoPath, string launcherExePath, bool setPropertyStore)
+        {
+            if (hwnd == IntPtr.Zero) return;
+
+            if (setPropertyStore)
+            {
+                IPropertyStore store = null;
+                try
+                {
+                    Guid iid = IID_IPropertyStore;
+                    int hr = SHGetPropertyStoreForWindow(hwnd, ref iid, out store);
+                    if (hr == 0 && store != null)
+                    {
+                        SetWindowStringProp(store, 5, TaskbarAppId);
+                        if (!string.IsNullOrEmpty(launcherExePath))
+                        {
+                            SetWindowStringProp(store, 2, "\"" + launcherExePath + "\"");
+                        }
+                        if (!string.IsNullOrEmpty(icoPath))
+                        {
+                            SetWindowStringProp(store, 3, icoPath + ",0");
+                        }
+                        SetWindowStringProp(store, 4, "Codex \u00B7 C.C.");
+                        store.Commit();
+                    }
+                }
+                catch { }
+                finally
+                {
+                    if (store != null)
+                    {
+                        try { Marshal.FinalReleaseComObject(store); } catch { }
+                    }
+                }
+            }
+
+            try
+            {
+                IntPtr res;
+                if (hIconBig != IntPtr.Zero)
+                {
+                    SendMessageTimeout(hwnd, WM_SETICON, new IntPtr(1), hIconBig, SMTO_ABORTIFHUNG, 500, out res);
+                }
+                if (hIconSmall != IntPtr.Zero)
+                {
+                    SendMessageTimeout(hwnd, WM_SETICON, new IntPtr(0), hIconSmall, SMTO_ABORTIFHUNG, 500, out res);
+                }
+            }
+            catch { }
+        }
+
+        public static bool NeedsIconReassert(IntPtr hwnd, IntPtr expectedBigIcon, IntPtr expectedSmallIcon)
+        {
+            if (hwnd == IntPtr.Zero) return false;
+            try
+            {
+                if (expectedBigIcon != IntPtr.Zero)
+                {
+                    IntPtr currentBig = IntPtr.Zero;
+                    IntPtr okBig = SendMessageTimeout(hwnd, WM_GETICON, new IntPtr(1), IntPtr.Zero, SMTO_ABORTIFHUNG, 250, out currentBig);
+                    if (okBig != IntPtr.Zero && currentBig != expectedBigIcon) return true;
+                }
+                if (expectedSmallIcon != IntPtr.Zero)
+                {
+                    IntPtr currentSmall = IntPtr.Zero;
+                    IntPtr okSmall = SendMessageTimeout(hwnd, WM_GETICON, new IntPtr(0), IntPtr.Zero, SMTO_ABORTIFHUNG, 250, out currentSmall);
+                    if (okSmall != IntPtr.Zero && currentSmall != expectedSmallIcon) return true;
+                }
+                return false;
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         public static void BringCodexToFront()
@@ -316,6 +516,8 @@ namespace CodexCCGeass
     internal static class Program
     {
         private const int DefaultPort = 9335;
+        private const string IconGuardMutexName = "Local\\CodexCCGeassIconGuardMutex_v1";
+        private const string IconGuardStopEventName = "Local\\CodexCCGeassIconGuardStop_v1";
 
         [STAThread]
         private static int Main(string[] args)
@@ -326,6 +528,7 @@ namespace CodexCCGeass
             bool noIntro = false;
             bool noLaunch = false;
             bool quiet = false;
+            int iconGuardPid = 0;
             int port = DefaultPort;
 
             for (int i = 0; i < args.Length; i++)
@@ -337,11 +540,22 @@ namespace CodexCCGeass
                 else if (a == "--no-intro") noIntro = true;
                 else if (a == "--no-launch") noLaunch = true;
                 else if (a == "--quiet") quiet = true;
+                else if (a == "--icon-guard" && i + 1 < args.Length)
+                {
+                    int parsedPid;
+                    if (int.TryParse(args[++i], out parsedPid) && parsedPid > 0) iconGuardPid = parsedPid;
+                }
                 else if (a == "--port" && i + 1 < args.Length)
                 {
                     int parsed;
                     if (int.TryParse(args[++i], out parsed) && parsed > 0) port = parsed;
                 }
+            }
+
+            if (iconGuardPid > 0)
+            {
+                RunIconGuardLoop(iconGuardPid);
+                return 0;
             }
 
             try
@@ -823,6 +1037,7 @@ namespace CodexCCGeass
 
                 if (restoreMode)
                 {
+                    SignalExistingIconGuardsStop();
                     string payloadJs = ReadEmbeddedText("payload.js");
                     for (int i = 0; i < targets.Count; i++)
                     {
@@ -911,6 +1126,7 @@ namespace CodexCCGeass
 
                 bool shouldPlayIntro = !noIntro && (forceIntro || freshlyLaunched);
                 NativeWin32.BringCodexToFront();
+                StartIconGuardForCodex();
 
                 for (int i = 0; i < targets.Count; i++)
                 {
@@ -924,8 +1140,11 @@ namespace CodexCCGeass
                         await cdp.SendAsync("Page.enable", null, cts.Token);
                         await WaitForDocumentReadyAsync(cdp, cts.Token);
 
-                        // Bind native Codex appearance settings bridge so top-right titlebar icons stay crisp
-                        await ExposeAppSettingsBridgeAsync(cdp, cts.Token);
+                        if (i == 0)
+                        {
+                            // Bind native Codex appearance settings bridge on primary app:// UI target
+                            await ExposeAppSettingsBridgeAsync(cdp, cts.Token);
+                        }
 
                         // Install payload and apply skin + relics (+ intro/birthday ceremony on first target)
                         string applyExpr =
@@ -947,6 +1166,174 @@ namespace CodexCCGeass
                 }
 
                 NativeWin32.BringCodexToFront();
+            }
+        }
+
+        private static string EnsureIconFilePath()
+        {
+            string exeDir = AppDomain.CurrentDomain.BaseDirectory;
+            string diskIco = Path.Combine(exeDir, "cc-geass-app-icon.ico");
+            if (File.Exists(diskIco)) return diskIco;
+
+            try
+            {
+                string localDir = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "CodexCCGeass");
+                Directory.CreateDirectory(localDir);
+                string fallbackIco = Path.Combine(localDir, "cc-geass-app-icon.ico");
+                if (File.Exists(fallbackIco)) return fallbackIco;
+
+                Assembly asm = Assembly.GetExecutingAssembly();
+                using (Stream s = asm.GetManifestResourceStream("cc-geass-app-icon.ico"))
+                {
+                    if (s != null)
+                    {
+                        using (FileStream fs = new FileStream(fallbackIco, FileMode.Create, FileAccess.Write, FileShare.Read))
+                        {
+                            s.CopyTo(fs);
+                        }
+                        return fallbackIco;
+                    }
+                }
+            }
+            catch { }
+            return null;
+        }
+
+        private static void SignalExistingIconGuardsStop()
+        {
+            try
+            {
+                EventWaitHandle existingStop;
+                if (EventWaitHandle.TryOpenExisting(IconGuardStopEventName, out existingStop))
+                {
+                    using (existingStop)
+                    {
+                        existingStop.Set();
+                    }
+                    Thread.Sleep(240);
+                }
+            }
+            catch { }
+        }
+
+        private static void StartIconGuardForCodex()
+        {
+            try
+            {
+                List<Process> shells = NativeWin32.FindRunningCodexShellProcesses();
+                int primaryPid = 0;
+                for (int i = 0; i < shells.Count; i++)
+                {
+                    if (shells[i].MainWindowHandle != IntPtr.Zero)
+                    {
+                        primaryPid = shells[i].Id;
+                        break;
+                    }
+                }
+                if (primaryPid == 0 && shells.Count > 0) primaryPid = shells[0].Id;
+                if (primaryPid <= 0) return;
+
+                string selfExe = Assembly.GetExecutingAssembly().Location;
+                if (string.IsNullOrEmpty(selfExe) || !File.Exists(selfExe)) return;
+
+                ProcessStartInfo psi = new ProcessStartInfo();
+                psi.FileName = selfExe;
+                psi.Arguments = "--icon-guard " + primaryPid;
+                psi.WorkingDirectory = Path.GetDirectoryName(selfExe);
+                psi.UseShellExecute = false;
+                psi.CreateNoWindow = true;
+                psi.WindowStyle = ProcessWindowStyle.Hidden;
+                Process.Start(psi);
+                Thread.Sleep(40);
+            }
+            catch { }
+        }
+
+        private static void RunIconGuardLoop(int initialPid)
+        {
+            SignalExistingIconGuardsStop();
+
+            bool createdNew;
+            using (Mutex mutex = new Mutex(true, IconGuardMutexName, out createdNew))
+            {
+                if (!createdNew)
+                {
+                    try
+                    {
+                        if (!mutex.WaitOne(2000)) return;
+                    }
+                    catch (AbandonedMutexException) { }
+                }
+
+                using (EventWaitHandle stopEvent = new EventWaitHandle(false, EventResetMode.ManualReset, IconGuardStopEventName))
+                {
+                    try { stopEvent.Reset(); } catch { }
+
+                    string icoPath = EnsureIconFilePath();
+                    string selfExe = Assembly.GetExecutingAssembly().Location;
+                    IntPtr hIconBig;
+                    IntPtr hIconSmall;
+                    NativeWin32.LoadIconPair(icoPath, out hIconBig, out hIconSmall);
+                    if (hIconBig == IntPtr.Zero && hIconSmall == IntPtr.Zero) return;
+
+                    HashSet<IntPtr> brandedPropsHwnds = new HashSet<IntPtr>();
+                    try
+                    {
+                        while (true)
+                        {
+                            HashSet<int> pidSet = new HashSet<int>();
+                            bool targetAlive = false;
+                            try
+                            {
+                                Process p = Process.GetProcessById(initialPid);
+                                if (!p.HasExited)
+                                {
+                                    pidSet.Add(initialPid);
+                                    targetAlive = true;
+                                }
+                            }
+                            catch { }
+
+                            List<Process> shells = NativeWin32.FindRunningCodexShellProcesses();
+                            for (int i = 0; i < shells.Count; i++)
+                            {
+                                try
+                                {
+                                    if (!shells[i].HasExited)
+                                    {
+                                        pidSet.Add(shells[i].Id);
+                                        targetAlive = true;
+                                    }
+                                }
+                                catch { }
+                            }
+
+                            if (!targetAlive && pidSet.Count == 0) break;
+
+                            List<IntPtr> hwnds = NativeWin32.FindTopLevelWindowsForPids(pidSet);
+                            for (int i = 0; i < hwnds.Count; i++)
+                            {
+                                IntPtr hwnd = hwnds[i];
+                                bool firstTime = !brandedPropsHwnds.Contains(hwnd);
+                                if (firstTime || NativeWin32.NeedsIconReassert(hwnd, hIconBig, hIconSmall))
+                                {
+                                    NativeWin32.ApplyTaskbarBrandingToWindow(hwnd, hIconBig, hIconSmall, icoPath, selfExe, true);
+                                    brandedPropsHwnds.Add(hwnd);
+                                }
+                            }
+
+                            if (stopEvent.WaitOne(1500)) break;
+                        }
+                    }
+                    finally
+                    {
+                        if (hIconBig != IntPtr.Zero) NativeWin32.DestroyIcon(hIconBig);
+                        if (hIconSmall != IntPtr.Zero) NativeWin32.DestroyIcon(hIconSmall);
+                        try { mutex.ReleaseMutex(); } catch { }
+                    }
+                }
             }
         }
     }

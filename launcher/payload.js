@@ -83,14 +83,10 @@ html[data-theme="light"] #${INTRO_OVERLAY_ID}:not([data-target-mode]),
   will-change: transform, opacity;
   backface-visibility: hidden;
 }
-#${INTRO_OVERLAY_ID}.cc-playing .cc-wave-1 { animation: ccGpuWave 1.25s cubic-bezier(0.16, 1, 0.3, 1) 0.32s forwards; }
+#${INTRO_OVERLAY_ID}.cc-playing .cc-wave-1 { animation: ccGpuWave 1.25s cubic-bezier(0.16, 1, 0.3, 1) 0.28s forwards; }
 #${INTRO_OVERLAY_ID}.cc-playing .cc-wave-2 {
   border-color: rgba(223, 184, 103, 0.68);
-  animation: ccGpuWave 1.40s cubic-bezier(0.16, 1, 0.3, 1) 0.58s forwards;
-}
-#${INTRO_OVERLAY_ID}.cc-playing .cc-wave-3 {
-  border-color: rgba(217, 56, 82, 0.56);
-  animation: ccGpuWaveWide 1.65s cubic-bezier(0.16, 1, 0.3, 1) 0.88s forwards;
+  animation: ccGpuWaveWide 1.55s cubic-bezier(0.16, 1, 0.3, 1) 0.64s forwards;
 }
 #${INTRO_OVERLAY_ID} .cc-title {
   font-family: "Georgia", "Times New Roman", serif;
@@ -111,28 +107,35 @@ html[data-theme="light"] #${INTRO_OVERLAY_ID}:not([data-target-mode]) .cc-title,
 html[data-theme="light"] #${INTRO_OVERLAY_ID}:not([data-target-mode]) .cc-sub,
 #${INTRO_OVERLAY_ID}[data-target-mode="light"] .cc-sub { color: rgba(114, 88, 34, 0.86); }
 
-/* --- Unified 5-Act Theatrical GPU Stage (Used by Birthday Loop + Auto-Close Daily Launch & Switch) --- */
+/* --- Unified 5-Act Theatrical GPU Stage (Slim Compositor Layers for Silk-Smooth Cold Boot) --- */
+#${INTRO_OVERLAY_ID}.cc-cinematic .cc-corners {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(0, 0, 0) scale(0.985);
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+}
+#${INTRO_OVERLAY_ID}.cc-cinematic.cc-playing .cc-corners {
+  animation: ccCornersIn 0.95s cubic-bezier(0.16, 1, 0.3, 1) 0.22s forwards;
+}
 #${INTRO_OVERLAY_ID}.cc-cinematic .cc-corner {
   position: fixed;
   width: 56px;
   height: 56px;
   color: rgba(223, 184, 103, 0.65);
   pointer-events: none;
-  opacity: 0;
-  will-change: transform, opacity;
+  opacity: 0.72;
 }
 html[data-theme="light"] #${INTRO_OVERLAY_ID}.cc-cinematic:not([data-target-mode]) .cc-corner,
 #${INTRO_OVERLAY_ID}.cc-cinematic[data-target-mode="light"] .cc-corner { color: rgba(154, 114, 38, 0.62); }
-#${INTRO_OVERLAY_ID}.cc-cinematic .cc-corner-tl { top: 24px; left: 24px; transform: translate3d(-10px, -10px, 0); }
-#${INTRO_OVERLAY_ID}.cc-cinematic .cc-corner-tr { top: 24px; right: 24px; transform: translate3d(10px, -10px, 0) scaleX(-1); }
-#${INTRO_OVERLAY_ID}.cc-cinematic .cc-corner-bl { bottom: 24px; left: 24px; transform: translate3d(-10px, 10px, 0) scaleY(-1); }
-#${INTRO_OVERLAY_ID}.cc-cinematic .cc-corner-br { bottom: 24px; right: 24px; transform: translate3d(10px, 10px, 0) scale(-1, -1); }
-#${INTRO_OVERLAY_ID}.cc-cinematic.cc-playing .cc-corner-tl { animation: ccCornerInTL 1.05s cubic-bezier(0.16, 1, 0.3, 1) 0.25s forwards; }
-#${INTRO_OVERLAY_ID}.cc-cinematic.cc-playing .cc-corner-tr { animation: ccCornerInTR 1.05s cubic-bezier(0.16, 1, 0.3, 1) 0.32s forwards; }
-#${INTRO_OVERLAY_ID}.cc-cinematic.cc-playing .cc-corner-bl { animation: ccCornerInBL 1.05s cubic-bezier(0.16, 1, 0.3, 1) 0.39s forwards; }
-#${INTRO_OVERLAY_ID}.cc-cinematic.cc-playing .cc-corner-br { animation: ccCornerInBR 1.05s cubic-bezier(0.16, 1, 0.3, 1) 0.46s forwards; }
+#${INTRO_OVERLAY_ID}.cc-cinematic .cc-corner-tl { top: 24px; left: 24px; }
+#${INTRO_OVERLAY_ID}.cc-cinematic .cc-corner-tr { top: 24px; right: 24px; transform: scaleX(-1); }
+#${INTRO_OVERLAY_ID}.cc-cinematic .cc-corner-bl { bottom: 24px; left: 24px; transform: scaleY(-1); }
+#${INTRO_OVERLAY_ID}.cc-cinematic .cc-corner-br { bottom: 24px; right: 24px; transform: scale(-1, -1); }
 
-/* Reveal wrappers (play once forwards) housing continuously spinning GPU child layers -> ZERO handoff jump! */
+/* Reveal wrappers (play once forwards) housing 2 unified counter-rotating astrolabe SVGs -> ZERO handoff jump! */
 #${INTRO_OVERLAY_ID}.cc-cinematic .cc-rev {
   position: absolute;
   inset: 0;
@@ -140,34 +143,29 @@ html[data-theme="light"] #${INTRO_OVERLAY_ID}.cc-cinematic:not([data-target-mode
   align-items: center;
   justify-content: center;
   opacity: 0;
-  transform: translate3d(0, 0, 0) scale(0.74);
-  will-change: transform, opacity;
+  transform: translate3d(0, 0, 0) scale(0.88);
   backface-visibility: hidden;
 }
-#${INTRO_OVERLAY_ID}.cc-cinematic.cc-playing .cc-rev-rays  { animation: ccRevealRays  1.50s cubic-bezier(0.16, 1, 0.3, 1) 0.10s forwards; }
-#${INTRO_OVERLAY_ID}.cc-cinematic.cc-playing .cc-rev-outer { animation: ccRevealScale 1.25s cubic-bezier(0.16, 1, 0.3, 1) 0.04s forwards; }
-#${INTRO_OVERLAY_ID}.cc-cinematic.cc-playing .cc-rev-mid   { animation: ccRevealScale 1.30s cubic-bezier(0.16, 1, 0.3, 1) 0.16s forwards; }
-#${INTRO_OVERLAY_ID}.cc-cinematic.cc-playing .cc-rev-inner { animation: ccRevealScale 1.35s cubic-bezier(0.16, 1, 0.3, 1) 0.26s forwards; }
-#${INTRO_OVERLAY_ID}.cc-cinematic.cc-playing .cc-rev-bird  { animation: ccRevealBird  1.15s cubic-bezier(0.16, 1, 0.3, 1) 0.28s forwards; }
+#${INTRO_OVERLAY_ID}.cc-cinematic.cc-playing .cc-rev-outer { animation: ccRevealScale 1.15s cubic-bezier(0.16, 1, 0.3, 1) 0.04s forwards; }
+#${INTRO_OVERLAY_ID}.cc-cinematic.cc-playing .cc-rev-inner { animation: ccRevealScale 1.25s cubic-bezier(0.16, 1, 0.3, 1) 0.16s forwards; }
+#${INTRO_OVERLAY_ID}.cc-cinematic.cc-playing .cc-rev-bird  { animation: ccRevealBird  1.05s cubic-bezier(0.16, 1, 0.3, 1) 0.22s forwards; }
 
-#${INTRO_OVERLAY_ID}.cc-cinematic .cc-orbit-svg {
+#${INTRO_OVERLAY_ID}.cc-cinematic .cc-astrolabe-outer {
+  width: 118%;
+  height: 118%;
+  contain: strict;
+  will-change: transform;
+  backface-visibility: hidden;
+}
+#${INTRO_OVERLAY_ID}.cc-cinematic .cc-astrolabe-inner {
   width: 100%;
   height: 100%;
   contain: strict;
   will-change: transform;
   backface-visibility: hidden;
 }
-#${INTRO_OVERLAY_ID}.cc-cinematic .cc-rays-svg {
-  width: 132%;
-  height: 132%;
-  contain: strict;
-  will-change: transform;
-  backface-visibility: hidden;
-}
-#${INTRO_OVERLAY_ID}.cc-cinematic.cc-playing .cc-spin-rays  { animation: ccOrbitCW  64s linear infinite; }
-#${INTRO_OVERLAY_ID}.cc-cinematic.cc-playing .cc-spin-outer { animation: ccOrbitCW  44s linear infinite; }
-#${INTRO_OVERLAY_ID}.cc-cinematic.cc-playing .cc-spin-mid   { animation: ccOrbitCCW 34s linear infinite; }
-#${INTRO_OVERLAY_ID}.cc-cinematic.cc-playing .cc-spin-inner { animation: ccOrbitCW  24s linear infinite; }
+#${INTRO_OVERLAY_ID}.cc-cinematic.cc-playing .cc-spin-outer { animation: ccOrbitCW  52s linear infinite; }
+#${INTRO_OVERLAY_ID}.cc-cinematic.cc-playing .cc-spin-inner { animation: ccOrbitCCW 34s linear infinite; }
 
 /* Breathing crimson bird & dual celestial halo */
 #${INTRO_OVERLAY_ID}.cc-cinematic .cc-bird-breathe {
@@ -338,14 +336,12 @@ html[data-theme="light"] #${INTRO_OVERLAY_ID}:not([data-target-mode]) .cc-bday-c
   backface-visibility: hidden;
 }
 #${INTRO_OVERLAY_ID} .cc-spark.cc-crimson { background: #e64c66; width: 4px; height: 4px; }
-#${INTRO_OVERLAY_ID}.cc-playing .cc-s1 { animation: ccSpark1 2.5s cubic-bezier(0.16, 1, 0.3, 1) 0.34s forwards; }
-#${INTRO_OVERLAY_ID}.cc-playing .cc-s2 { animation: ccSpark2 2.7s cubic-bezier(0.16, 1, 0.3, 1) 0.42s forwards; }
-#${INTRO_OVERLAY_ID}.cc-playing .cc-s3 { animation: ccSpark3 2.4s cubic-bezier(0.16, 1, 0.3, 1) 0.50s forwards; }
-#${INTRO_OVERLAY_ID}.cc-playing .cc-s4 { animation: ccSpark4 2.8s cubic-bezier(0.16, 1, 0.3, 1) 0.38s forwards; }
-#${INTRO_OVERLAY_ID}.cc-playing .cc-s5 { animation: ccSpark5 2.6s cubic-bezier(0.16, 1, 0.3, 1) 0.56s forwards; }
-#${INTRO_OVERLAY_ID}.cc-playing .cc-s6 { animation: ccSpark6 2.5s cubic-bezier(0.16, 1, 0.3, 1) 0.46s forwards; }
-#${INTRO_OVERLAY_ID}.cc-playing .cc-s7 { animation: ccSpark7 2.7s cubic-bezier(0.16, 1, 0.3, 1) 0.62s forwards; }
-#${INTRO_OVERLAY_ID}.cc-playing .cc-s8 { animation: ccSpark8 2.4s cubic-bezier(0.16, 1, 0.3, 1) 0.52s forwards; }
+#${INTRO_OVERLAY_ID}.cc-playing .cc-s1 { animation: ccSpark1 2.4s cubic-bezier(0.16, 1, 0.3, 1) 0.32s forwards; }
+#${INTRO_OVERLAY_ID}.cc-playing .cc-s2 { animation: ccSpark2 2.6s cubic-bezier(0.16, 1, 0.3, 1) 0.40s forwards; }
+#${INTRO_OVERLAY_ID}.cc-playing .cc-s3 { animation: ccSpark3 2.3s cubic-bezier(0.16, 1, 0.3, 1) 0.48s forwards; }
+#${INTRO_OVERLAY_ID}.cc-playing .cc-s4 { animation: ccSpark4 2.7s cubic-bezier(0.16, 1, 0.3, 1) 0.36s forwards; }
+#${INTRO_OVERLAY_ID}.cc-playing .cc-s5 { animation: ccSpark5 2.5s cubic-bezier(0.16, 1, 0.3, 1) 0.52s forwards; }
+#${INTRO_OVERLAY_ID}.cc-playing .cc-s6 { animation: ccSpark6 2.4s cubic-bezier(0.16, 1, 0.3, 1) 0.44s forwards; }
 
 #${INTRO_OVERLAY_ID} .cc-mote {
   position: absolute;
@@ -362,10 +358,7 @@ html[data-theme="light"] #${INTRO_OVERLAY_ID}:not([data-target-mode]) .cc-bday-c
 #${INTRO_OVERLAY_ID}.cc-cinematic.cc-playing .cc-m2 { left: 82%; top: 72%; animation: ccMoteFloat 8.4s ease-in-out 1.2s infinite; }
 #${INTRO_OVERLAY_ID}.cc-cinematic.cc-playing .cc-m3 { left: 26%; top: 34%; animation: ccMoteFloat 9.1s ease-in-out 1.8s infinite; }
 #${INTRO_OVERLAY_ID}.cc-cinematic.cc-playing .cc-m4 { left: 75%; top: 30%; animation: ccMoteFloat 7.8s ease-in-out 0.9s infinite; }
-#${INTRO_OVERLAY_ID}.cc-cinematic.cc-playing .cc-m5 { left: 10%; top: 48%; animation: ccMoteFloat 8.8s ease-in-out 2.2s infinite; }
-#${INTRO_OVERLAY_ID}.cc-cinematic.cc-playing .cc-m6 { left: 89%; top: 52%; animation: ccMoteFloat 7.5s ease-in-out 1.5s infinite; }
-#${INTRO_OVERLAY_ID}.cc-cinematic.cc-playing .cc-m7 { left: 36%; top: 78%; animation: ccMoteFloat 9.6s ease-in-out 2.0s infinite; }
-#${INTRO_OVERLAY_ID}.cc-cinematic.cc-playing .cc-m8 { left: 64%; top: 80%; animation: ccMoteFloat 8.2s ease-in-out 0.3s infinite; }
+#${INTRO_OVERLAY_ID}.cc-cinematic.cc-playing .cc-m5 { left: 12%; top: 48%; animation: ccMoteFloat 8.8s ease-in-out 2.0s infinite; }
 
 @keyframes ccGpuRingOuter {
   0%   { opacity: 0; transform: translate3d(0, 0, 0) scale(0.80) rotate(-26deg); }
@@ -401,13 +394,9 @@ html[data-theme="light"] #${INTRO_OVERLAY_ID}:not([data-target-mode]) .cc-bday-c
   78%  { opacity: 1; transform: translate3d(0, 0, 0); }
   100% { opacity: 0; transform: translate3d(0, -4px, 0); }
 }
-@keyframes ccCornerInTL { to { opacity: 0.72; transform: translate3d(0, 0, 0); } }
-@keyframes ccCornerInTR { to { opacity: 0.72; transform: translate3d(0, 0, 0) scaleX(-1); } }
-@keyframes ccCornerInBL { to { opacity: 0.72; transform: translate3d(0, 0, 0) scaleY(-1); } }
-@keyframes ccCornerInBR { to { opacity: 0.72; transform: translate3d(0, 0, 0) scale(-1, -1); } }
-@keyframes ccRevealScale { 0% { opacity: 0; transform: translate3d(0, 0, 0) scale(0.74); } 100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } }
-@keyframes ccRevealRays  { 0% { opacity: 0; transform: translate3d(0, 0, 0) scale(0.72); } 100% { opacity: 0.42; transform: translate3d(0, 0, 0) scale(1); } }
-@keyframes ccRevealBird  { 0% { opacity: 0; transform: translate3d(0, 0, 0) scale(0.68); } 65% { opacity: 1; transform: translate3d(0, 0, 0) scale(1.04); } 100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } }
+@keyframes ccCornersIn   { 0% { opacity: 0; transform: translate3d(0, 0, 0) scale(0.985); } 100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } }
+@keyframes ccRevealScale { 0% { opacity: 0; transform: translate3d(0, 0, 0) scale(0.88); } 100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } }
+@keyframes ccRevealBird  { 0% { opacity: 0; transform: translate3d(0, 0, 0) scale(0.86); } 65% { opacity: 1; transform: translate3d(0, 0, 0) scale(1.03); } 100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } }
 @keyframes ccOrbitCW  { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 @keyframes ccOrbitCCW { from { transform: rotate(0deg); } to { transform: rotate(-360deg); } }
 @keyframes ccBirdBreathe {
@@ -445,32 +434,30 @@ html[data-theme="light"] #${INTRO_OVERLAY_ID}:not([data-target-mode]) .cc-bday-c
 @keyframes ccSpark4 { 0% { opacity: 0; transform: translate3d(0,0,0) scale(0.3); } 25% { opacity: 0.92; } 100% { opacity: 0; transform: translate3d(164px,68px,0) scale(1.15); } }
 @keyframes ccSpark5 { 0% { opacity: 0; transform: translate3d(0,0,0) scale(0.3); } 25% { opacity: 0.80; } 100% { opacity: 0; transform: translate3d(-76px,-168px,0) scale(0.95); } }
 @keyframes ccSpark6 { 0% { opacity: 0; transform: translate3d(0,0,0) scale(0.3); } 25% { opacity: 0.86; } 100% { opacity: 0; transform: translate3d(88px,-162px,0) scale(1.1); } }
-@keyframes ccSpark7 { 0% { opacity: 0; transform: translate3d(0,0,0) scale(0.3); } 25% { opacity: 0.82; } 100% { opacity: 0; transform: translate3d(-96px,138px,0) scale(0.95); } }
-@keyframes ccSpark8 { 0% { opacity: 0; transform: translate3d(0,0,0) scale(0.3); } 25% { opacity: 0.88; } 100% { opacity: 0; transform: translate3d(104px,132px,0) scale(1.05); } }
 `;
   }
 
   function buildCinematicCeremonyHtml(isBirthday, subtitleText) {
-    // 12 slender golden celestial sunbeams
+    // 12 slender golden celestial sunbeams merged cleanly into the outer astrolabe coordinate space (220, 220)
     let rayPaths = '';
     for (let i = 0; i < 12; i++) {
       const deg = i * 30;
-      const len = i % 2 === 0 ? 196 : 162;
+      const len = i % 2 === 0 ? 196 : 164;
       rayPaths +=
-        '<polygon points="220,' + (220 - len) + ' 222.5,220 217.5,220" fill="rgba(223,184,103,' +
-        (i % 2 === 0 ? '0.46' : '0.26') + ')" transform="rotate(' + deg + ' 220 220)"/>';
+        '<polygon points="220,' + (220 - len) + ' 222.2,220 217.8,220" fill="rgba(223,184,103,' +
+        (i % 2 === 0 ? '0.24' : '0.13') + ')" transform="rotate(' + deg + ' 220 220)"/>';
     }
-    // 24 outer horological degree ticks
+    // 24 outer horological degree ticks centered on (220, 220)
     let ticks = '';
     for (let i = 0; i < 24; i++) {
       const deg = i * 15;
       const major = i % 6 === 0;
       ticks +=
-        '<line x1="190" y1="' + (major ? 14 : 18) + '" x2="190" y2="' + (major ? 26 : 24) +
+        '<line x1="220" y1="' + (major ? 44 : 48) + '" x2="220" y2="' + (major ? 56 : 54) +
         '" stroke="rgba(223,184,103,' + (major ? '0.88' : '0.42') + ')" stroke-width="' + (major ? '1.6' : '0.9') +
-        '" transform="rotate(' + deg + ' 190 190)"/>';
+        '" transform="rotate(' + deg + ' 220 220)"/>';
     }
-    // 8 mid-ring compass star diamonds
+    // 8 mid-ring compass star diamonds centered on (190, 190)
     let midDiamonds = '';
     for (let i = 0; i < 8; i++) {
       const deg = i * 45;
@@ -496,33 +483,28 @@ html[data-theme="light"] #${INTRO_OVERLAY_ID}:not([data-target-mode]) .cc-bday-c
         '</div>';
 
     return (
-      '<div class="cc-corner cc-corner-tl">' + CORNER_FILIGREE_SVG + '</div>' +
-      '<div class="cc-corner cc-corner-tr">' + CORNER_FILIGREE_SVG + '</div>' +
-      '<div class="cc-corner cc-corner-bl">' + CORNER_FILIGREE_SVG + '</div>' +
-      '<div class="cc-corner cc-corner-br">' + CORNER_FILIGREE_SVG + '</div>' +
+      '<div class="cc-corners">' +
+        '<div class="cc-corner cc-corner-tl">' + CORNER_FILIGREE_SVG + '</div>' +
+        '<div class="cc-corner cc-corner-tr">' + CORNER_FILIGREE_SVG + '</div>' +
+        '<div class="cc-corner cc-corner-bl">' + CORNER_FILIGREE_SVG + '</div>' +
+        '<div class="cc-corner cc-corner-br">' + CORNER_FILIGREE_SVG + '</div>' +
+      '</div>' +
       '<div class="cc-mote cc-m1"></div><div class="cc-mote cc-crimson cc-m2"></div>' +
       '<div class="cc-mote cc-m3"></div><div class="cc-mote cc-crimson cc-m4"></div>' +
-      '<div class="cc-mote cc-m5"></div><div class="cc-mote cc-m6"></div>' +
-      '<div class="cc-mote cc-crimson cc-m7"></div><div class="cc-mote cc-m8"></div>' +
+      '<div class="cc-mote cc-m5"></div>' +
       '<div class="cc-stage">' +
-        '<div class="cc-rev cc-rev-rays">' +
-          '<svg class="cc-rays-svg cc-spin-rays" viewBox="0 0 440 440" fill="none" aria-hidden="true">' + rayPaths + '</svg>' +
-        '</div>' +
         '<div class="cc-rev cc-rev-outer">' +
-          '<svg class="cc-orbit-svg cc-spin-outer" viewBox="0 0 380 380" fill="none" aria-hidden="true">' +
-            '<circle cx="190" cy="190" r="175" stroke="rgba(223,184,103,0.36)" stroke-width="1" stroke-dasharray="4 7"/>' +
-            '<circle cx="190" cy="190" r="160" stroke="rgba(223,184,103,0.72)" stroke-width="1.25"/>' +
+          '<svg class="cc-astrolabe-outer cc-spin-outer" viewBox="0 0 440 440" fill="none" aria-hidden="true">' +
+            rayPaths +
+            '<circle cx="220" cy="220" r="186" stroke="rgba(223,184,103,0.36)" stroke-width="1" stroke-dasharray="4 7"/>' +
+            '<circle cx="220" cy="220" r="170" stroke="rgba(223,184,103,0.72)" stroke-width="1.25"/>' +
             ticks +
           '</svg>' +
         '</div>' +
-        '<div class="cc-rev cc-rev-mid">' +
-          '<svg class="cc-orbit-svg cc-spin-mid" viewBox="0 0 380 380" fill="none" aria-hidden="true">' +
+        '<div class="cc-rev cc-rev-inner">' +
+          '<svg class="cc-astrolabe-inner cc-spin-inner" viewBox="0 0 380 380" fill="none" aria-hidden="true">' +
             '<circle cx="190" cy="190" r="140" stroke="rgba(223,184,103,0.44)" stroke-width="1" stroke-dasharray="36 14 6 14"/>' +
             midDiamonds +
-          '</svg>' +
-        '</div>' +
-        '<div class="cc-rev cc-rev-inner">' +
-          '<svg class="cc-orbit-svg cc-spin-inner" viewBox="0 0 380 380" fill="none" aria-hidden="true">' +
             '<circle cx="190" cy="190" r="112" stroke="rgba(223,184,103,0.56)" stroke-width="1" stroke-dasharray="2 8"/>' +
             '<circle cx="190" cy="190" r="98" stroke="rgba(217,56,82,0.32)" stroke-width="0.9" stroke-dasharray="18 22"/>' +
           '</svg>' +
@@ -530,10 +512,8 @@ html[data-theme="light"] #${INTRO_OVERLAY_ID}:not([data-target-mode]) .cc-bday-c
         '<div class="cc-spark cc-s1"></div><div class="cc-spark cc-crimson cc-s2"></div>' +
         '<div class="cc-spark cc-s3"></div><div class="cc-spark cc-crimson cc-s4"></div>' +
         '<div class="cc-spark cc-s5"></div><div class="cc-spark cc-s6"></div>' +
-        '<div class="cc-spark cc-crimson cc-s7"></div><div class="cc-spark cc-s8"></div>' +
         '<div class="cc-wave cc-wave-1"></div>' +
         '<div class="cc-wave cc-wave-2"></div>' +
-        '<div class="cc-wave cc-wave-3"></div>' +
         '<div class="cc-bday-pulse-loop"></div>' +
         '<div class="cc-exit-wave"></div>' +
         '<div class="cc-rev cc-rev-bird">' +
@@ -688,11 +668,55 @@ html[data-theme="light"] #${PLAQUE_BTN_ID}:hover .cc-plaque-text {
 }
 `;
 
+  function notifyCeremonyState(active) {
+    if (typeof window.__ccNotifyCeremonyState === 'function') {
+      try { window.__ccNotifyCeremonyState(Boolean(active)); } catch {}
+    }
+  }
+
+  function waitForSmoothPlayback(isCancelled, onReady, timers) {
+    const startAt = performance.now();
+    let lastTs = 0;
+    let steadyCount = 0;
+    let done = false;
+
+    const finish = () => {
+      if (done || isCancelled()) return;
+      done = true;
+      onReady();
+    };
+
+    timers.push(setTimeout(finish, 1350));
+
+    const tick = (ts) => {
+      if (done || isCancelled()) return;
+      const elapsed = ts - startAt;
+      const appReady = Boolean(document.querySelector('[data-composer-body], main')) || elapsed >= 950;
+      if (lastTs > 0 && appReady) {
+        const dt = ts - lastTs;
+        if (dt <= 24) {
+          steadyCount++;
+          if (steadyCount >= 3) {
+            finish();
+            return;
+          }
+        } else {
+          steadyCount = 0;
+        }
+      }
+      lastTs = ts;
+      requestAnimationFrame(tick);
+    };
+
+    requestAnimationFrame(tick);
+  }
+
   function showBirthdayStage(startHidden, onFinish) {
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       if (typeof onFinish === 'function') onFinish();
       return { intro: 'skipped-reduced-motion' };
     }
+    notifyCeremonyState(true);
     const head = document.head || document.documentElement;
     const mountNode = document.body || document.documentElement;
     const oldOverlay = document.getElementById(INTRO_OVERLAY_ID);
@@ -723,6 +747,7 @@ html[data-theme="light"] #${PLAQUE_BTN_ID}:hover .cc-plaque-text {
       document.removeEventListener('keydown', onExitKey, true);
       overlay.remove();
       styleEl.remove();
+      notifyCeremonyState(false);
       if (typeof onFinish === 'function') onFinish();
     };
 
@@ -762,11 +787,9 @@ html[data-theme="light"] #${PLAQUE_BTN_ID}:hover .cc-plaque-text {
           }, 260));
         });
       } else {
-        requestAnimationFrame(() => {
-          requestAnimationFrame(() => {
-            if (!cleaned) overlay.classList.add('cc-playing');
-          });
-        });
+        waitForSmoothPlayback(() => cleaned, () => {
+          if (!cleaned) overlay.classList.add('cc-playing');
+        }, timers);
       }
     };
 
@@ -835,20 +858,40 @@ html[data-theme="light"] #${PLAQUE_BTN_ID}:hover .cc-plaque-text {
     const pulseGlowEl = pulseHost.querySelector('.cc-pulse-glow');
     const pulseBirdEl = pulseHost.querySelector('.cc-pulse-bird');
 
-    const predecodeTimer = setTimeout(() => {
-      try {
-        const rootCs = getComputedStyle(document.documentElement);
-        for (const varName of ['--codedrobe-image-daylight', '--codedrobe-image-night']) {
-          const raw = rootCs.getPropertyValue(varName).trim();
-          const m = raw.match(/^url\(["']?(data:[^"')]+)["']?\)$/);
-          if (m && m[1]) {
-            const img = new Image();
-            img.src = m[1];
-            if (img.decode) img.decode().catch(() => {});
+    let predecodeTimer = 0;
+    let predecoded = false;
+    let ceremonyActive = false;
+
+    const runPredecodeNow = () => {
+      if (predecoded || ceremonyActive) return;
+      predecoded = true;
+      const decodeWork = () => {
+        try {
+          const rootCs = getComputedStyle(document.documentElement);
+          for (const varName of ['--codedrobe-image-daylight', '--codedrobe-image-night']) {
+            const raw = rootCs.getPropertyValue(varName).trim();
+            const m = raw.match(/^url\(["']?(data:[^"')]+)["']?\)$/);
+            if (m && m[1]) {
+              const img = new Image();
+              img.src = m[1];
+              if (img.decode) img.decode().catch(() => {});
+            }
           }
-        }
-      } catch {}
-    }, 900);
+        } catch {}
+      };
+      if (typeof window.requestIdleCallback === 'function') {
+        window.requestIdleCallback(decodeWork, { timeout: 1500 });
+      } else {
+        decodeWork();
+      }
+    };
+
+    const schedulePredecode = (delayMs) => {
+      clearTimeout(predecodeTimer);
+      if (predecoded || ceremonyActive) return;
+      predecodeTimer = setTimeout(runPredecodeNow, delayMs);
+    };
+    schedulePredecode(2400);
 
     const getCurrentMode = () => {
       const attr = document.documentElement.getAttribute('data-theme');
@@ -906,6 +949,7 @@ html[data-theme="light"] #${PLAQUE_BTN_ID}:hover .cc-plaque-text {
         return;
       }
       isTransitioning = true;
+      notifyCeremonyState(true);
 
       const oldOverlay = document.getElementById(INTRO_OVERLAY_ID);
       if (oldOverlay) oldOverlay.remove();
@@ -941,6 +985,7 @@ html[data-theme="light"] #${PLAQUE_BTN_ID}:hover .cc-plaque-text {
         overlay.remove();
         styleEl.remove();
         isTransitioning = false;
+        notifyCeremonyState(false);
       };
 
       overlay.addEventListener('click', () => {
@@ -1231,45 +1276,94 @@ html[data-theme="light"] #${PLAQUE_BTN_ID}:hover .cc-plaque-text {
       syncTriggerEffortTiers();
     };
 
-    const scheduleEffortSync = () => {
-      if (effortSyncRaf) return;
-      effortSyncRaf = requestAnimationFrame(syncEffortSlidersNow);
-    };
+    let currentDropdownEl = null;
+    let currentTriggerEl = null;
 
-    const effortMutationObs = new MutationObserver((mutations) => {
-      for (let i = 0; i < mutations.length; i++) {
-        const m = mutations[i];
-        if (m.type === 'childList') {
-          scheduleEffortSync();
-          return;
-        }
-        if (m.type === 'attributes') {
-          const target = m.target;
-          if (!target || !target.classList) continue;
-          if (
-            target.classList.contains('Root-MhaajB') ||
-            target.classList.contains('Tick-pg_l_t') ||
-            target.classList.contains('FittedEffort-azuwm7') ||
-            target.classList.contains('ViewToggleEffortLabel-mpNoee') ||
-            target.classList.contains('ModelPickerTriggerEffortText-A0zjPh') ||
-            target.getAttribute('role') === 'slider' ||
-            target.getAttribute('data-composer-navigation-target') === 'reasoning'
-          ) {
-            scheduleEffortSync();
-            return;
-          }
-        }
-      }
+    const dropdownObs = new MutationObserver(() => {
+      if (!ceremonyActive) scheduleEffortSync();
+    });
+    const triggerObs = new MutationObserver(() => {
+      if (!ceremonyActive) scheduleEffortSync();
     });
 
-    if (document.body) {
-      effortMutationObs.observe(document.body, {
-        childList: true,
-        subtree: true,
-        attributes: true,
-        attributeFilter: ['data-highlighted', 'data-selected', 'aria-valuenow', 'aria-valuetext', 'data-reasoning-effort', 'data-selected-reasoning-effort', 'data-max-effort', 'data-maximum', 'style']
+    const rebindScopedObservers = () => {
+      const dd = document.querySelector('.ModelPickerDropdownContent-BBm8p1');
+      if (dd !== currentDropdownEl) {
+        try { dropdownObs.disconnect(); } catch {}
+        currentDropdownEl = dd;
+        if (dd) {
+          dropdownObs.observe(dd, {
+            childList: true,
+            subtree: true,
+            characterData: true,
+            attributes: true,
+            attributeFilter: ['data-highlighted', 'data-selected', 'aria-valuenow', 'aria-valuetext', 'data-maximum', 'data-reasoning-effort']
+          });
+        }
+      }
+
+      const trig = document.querySelector('button[data-composer-navigation-target="reasoning"]');
+      if (trig !== currentTriggerEl) {
+        try { triggerObs.disconnect(); } catch {}
+        currentTriggerEl = trig;
+        if (trig) {
+          triggerObs.observe(trig, {
+            attributes: true,
+            attributeFilter: ['data-selected-reasoning-effort', 'aria-expanded', 'data-state']
+          });
+        }
+      }
+    };
+
+    const scheduleEffortSync = () => {
+      if (ceremonyActive || effortSyncRaf) return;
+      effortSyncRaf = requestAnimationFrame(() => {
+        rebindScopedObservers();
+        syncEffortSlidersNow();
       });
+    };
+
+    // Lightweight direct-child observer on body ONLY (never subtree, never attributes) for Radix portals
+    const bodyPortalObs = new MutationObserver(() => {
+      if (!ceremonyActive) scheduleEffortSync();
+    });
+    if (document.body) {
+      bodyPortalObs.observe(document.body, { childList: true });
     }
+
+    const composerRebindTimer = setInterval(() => {
+      if (ceremonyActive) return;
+      const trig = document.querySelector('button[data-composer-navigation-target="reasoning"]');
+      const dd = document.querySelector('.ModelPickerDropdownContent-BBm8p1');
+      if (trig !== currentTriggerEl || dd !== currentDropdownEl) {
+        scheduleEffortSync();
+      }
+    }, 900);
+
+    const onEffortDocInteract = (e) => {
+      if (ceremonyActive) return;
+      const t = e.target && e.target.closest
+        ? e.target.closest('button[data-composer-navigation-target="reasoning"], .ModelPickerDropdownContent-BBm8p1')
+        : null;
+      if (t) scheduleEffortSync();
+    };
+    document.addEventListener('pointerdown', onEffortDocInteract, true);
+    document.addEventListener('click', onEffortDocInteract, true);
+
+    window.__ccNotifyCeremonyState = (active) => {
+      ceremonyActive = Boolean(active);
+      if (ceremonyActive) {
+        clearTimeout(predecodeTimer);
+        if (effortSyncRaf) {
+          cancelAnimationFrame(effortSyncRaf);
+          effortSyncRaf = 0;
+        }
+      } else {
+        schedulePredecode(700);
+        scheduleEffortSync();
+      }
+    };
+
     scheduleEffortSync();
 
     const onToggleClick = () => {
@@ -1385,11 +1479,17 @@ html[data-theme="light"] #${PLAQUE_BTN_ID}:hover .cc-plaque-text {
 
     window.__ccGeassRelicsCleanup = () => {
       clearTimeout(predecodeTimer);
+      clearInterval(composerRebindTimer);
       cancelPulseAnims();
       if (effortSyncRaf) cancelAnimationFrame(effortSyncRaf);
-      try { effortMutationObs.disconnect(); } catch {}
+      try { bodyPortalObs.disconnect(); } catch {}
+      try { dropdownObs.disconnect(); } catch {}
+      try { triggerObs.disconnect(); } catch {}
+      document.removeEventListener('pointerdown', onEffortDocInteract, true);
+      document.removeEventListener('click', onEffortDocInteract, true);
       document.removeEventListener('keydown', onKeyDown, true);
       document.removeEventListener('click', onClick, true);
+      window.__ccNotifyCeremonyState = null;
       if (typeof unsubNativeSystemTheme === 'function') {
         try { unsubNativeSystemTheme(); } catch {}
       }
@@ -1422,6 +1522,7 @@ html[data-theme="light"] #${PLAQUE_BTN_ID}:hover .cc-plaque-text {
       return showBirthdayStage(false, null);
     }
 
+    notifyCeremonyState(true);
     const head = document.head || document.documentElement;
     const mountNode = document.body || document.documentElement;
     const oldOverlay = document.getElementById(INTRO_OVERLAY_ID);
@@ -1448,6 +1549,7 @@ html[data-theme="light"] #${PLAQUE_BTN_ID}:hover .cc-plaque-text {
       timers.forEach(clearTimeout);
       overlay.remove();
       styleEl.remove();
+      notifyCeremonyState(false);
     };
     overlay.addEventListener('click', () => {
       overlay.classList.add('cc-bday-closing', 'cc-intro-out');
@@ -1458,19 +1560,17 @@ html[data-theme="light"] #${PLAQUE_BTN_ID}:hover .cc-plaque-text {
     const startCeremony = () => {
       if (started || cleaned) return;
       started = true;
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          if (cleaned) return;
-          overlay.classList.add('cc-playing');
-          timers.push(setTimeout(() => {
-            if (!cleaned) overlay.classList.add('cc-bday-closing');
-          }, 2280));
-          timers.push(setTimeout(() => {
-            if (!cleaned) overlay.classList.add('cc-intro-out');
-          }, 2400));
-          timers.push(setTimeout(cleanup, 3000));
-        });
-      });
+      waitForSmoothPlayback(() => cleaned, () => {
+        if (cleaned) return;
+        overlay.classList.add('cc-playing');
+        timers.push(setTimeout(() => {
+          if (!cleaned) overlay.classList.add('cc-bday-closing');
+        }, 2280));
+        timers.push(setTimeout(() => {
+          if (!cleaned) overlay.classList.add('cc-intro-out');
+        }, 2400));
+        timers.push(setTimeout(cleanup, 3000));
+      }, timers);
     };
 
     if (document.visibilityState === 'visible') {
