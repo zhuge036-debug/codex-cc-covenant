@@ -1042,7 +1042,7 @@ namespace CodexCCGeass
         {
             bool autoOnLaunch = true;
             int dayH = 7, dayM = 0;
-            int nightH = 19, nightM = 0;
+            int nightH = 18, nightM = 0;
 
             try
             {

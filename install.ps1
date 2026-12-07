@@ -3,7 +3,7 @@
   Zero-dependency Windows installer for Code Geass - C.C. Geass Covenant (Birthday Gift Edition for Jinyu).
   Compiles the native single-file GUI launcher locally via built-in .NET csc.exe (zero SmartScreen warning,
   zero Node.js/Python required), creates Desktop & Start Menu shortcuts with the bespoke C.C. Geass icon,
-  and installs 07:00 Daylight / 19:00 Night automatic Windows theme scheduled tasks.
+  and installs 07:00 Daylight / 18:00 Night automatic Windows theme scheduled tasks.
 
 .EXAMPLE
   powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
@@ -12,7 +12,7 @@
 #>
 param(
     [string]$DayTime = "07:00",
-    [string]$NightTime = "19:00",
+    [string]$NightTime = "18:00",
     [switch]$SkipAutoSwitch,
     [switch]$LaunchAfter,
     [switch]$TestInstallDirOnly,
@@ -57,7 +57,7 @@ Copy-Item (Join-Path $repoRoot "auto-switch\switch-mode.ps1") $switchTarget -For
 Copy-Item (Join-Path $repoRoot "uninstall.ps1") $uninstallTarget -Force
 
 if ($DayTime -notmatch '^\d{1,2}:\d{2}$' -or $NightTime -notmatch '^\d{1,2}:\d{2}$') {
-    throw "DayTime and NightTime must be HH:mm (e.g. 07:00 and 19:00)."
+    throw "DayTime and NightTime must be HH:mm (e.g. 07:00 and 18:00)."
 }
 $scheduleTarget = Join-Path $installDir "theme-schedule.json"
 $scheduleJson = '{"autoOnLaunch":true,"dayTime":"' + $DayTime + '","nightTime":"' + $NightTime + '"}' + "`n"
@@ -236,7 +236,7 @@ public static class CodexShortcutAumid
 
     if (-not $SkipAutoSwitch) {
         if ($DayTime -notmatch '^\d{1,2}:\d{2}$' -or $NightTime -notmatch '^\d{1,2}:\d{2}$') {
-            throw "DayTime and NightTime must be HH:mm (e.g. 07:00 and 19:00)."
+            throw "DayTime and NightTime must be HH:mm (e.g. 07:00 and 18:00)."
         }
         $dayParts = $DayTime.Split(':')
         $nightParts = $NightTime.Split(':')

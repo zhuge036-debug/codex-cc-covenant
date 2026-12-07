@@ -14,7 +14,7 @@ param(
 
     [int]$DayHour = 7,
     [int]$DayMinute = 0,
-    [int]$NightHour = 19,
+    [int]$NightHour = 18,
     [int]$NightMinute = 0,
 
     [switch]$IncludeTaskbar,
