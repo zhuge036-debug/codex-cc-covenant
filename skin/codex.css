@@ -379,6 +379,49 @@ main[data-app-shell-main-surface] {
   border-left: 1px solid var(--cc-gold-hairline) !important;
 }
 
+/* Newer Codex builds (26.12xx) tint the whole shell frame with a half-opaque sidebar colour
+   (page-surface mode). It sits above body::before and greys out the canvas, so keep the frame clear. */
+html[data-codex-window-type] [data-app-shell-frame][data-app-shell-page-surface="true"] {
+  background-image: none !important;
+  background-color: transparent !important;
+}
+
+/* With the canvas at full brightness, give chat prose a soft halo in the surface colour so
+   lines that run over the figure or the portrait echo stay readable. It follows the glyphs,
+   so there is no box or hard edge on the art. Code keeps its own surface. */
+main :is([data-selected-text-overlay-target], [data-history-message-id], [data-transcript-key]) {
+  text-shadow: 0 0 1px rgba(6, 9, 8, 0.95), 0 0 4px rgba(6, 9, 8, 0.9), 0 0 10px rgba(6, 9, 8, 0.8), 0 0 22px rgba(6, 9, 8, 0.6), 0 0 40px rgba(6, 9, 8, 0.35);
+}
+
+html[data-theme="light"] main :is([data-selected-text-overlay-target], [data-history-message-id], [data-transcript-key]) {
+  text-shadow: 0 0 1px rgba(248, 245, 238, 0.98), 0 0 4px rgba(248, 245, 238, 0.92), 0 0 10px rgba(248, 245, 238, 0.82), 0 0 22px rgba(248, 245, 238, 0.62), 0 0 40px rgba(248, 245, 238, 0.38);
+}
+
+main :is([data-selected-text-overlay-target], [data-history-message-id], [data-transcript-key]) :is(pre, pre *, code) {
+  text-shadow: none;
+}
+
+/* Codex fades the transcript out under the composer with a full-width grey band that ends in a
+   hard vertical edge across the art. Keep it to the composer column, feathered at the sides,
+   in the theme's own surface colour. */
+:has(> [data-thread-scroll-footer])::before,
+:has(> [data-thread-scroll-footer])::after {
+  left: 50% !important;
+  right: auto !important;
+  width: min(100%, 832px) !important;
+  transform: translateX(-50%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 56px, #000 calc(100% - 56px), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 56px, #000 calc(100% - 56px), transparent 100%);
+}
+
+:has(> [data-thread-scroll-footer])::before {
+  background-image: linear-gradient(transparent, var(--cc-surface-base) calc(100% - 22px)) !important;
+}
+
+:has(> [data-thread-scroll-footer])::after {
+  background-color: var(--cc-surface-base) !important;
+}
+
 /* Delicate antique-gold hairline beneath the active thread titlebar */
 [data-app-shell-titlebar="true"] {
   border-bottom: 1px solid var(--cc-gold-hairline);
@@ -1008,7 +1051,7 @@ html[data-theme="light"] .ModelPickerDropdownContent-BBm8p1[data-cc-effort-tier=
 .FittedEffort-azuwm7[data-reasoning-effort="ultra"],
 .ModelPickerDropdownContent-BBm8p1[data-cc-effort-tier="6"] .FittedEffort-azuwm7[data-reasoning-effort="ultra"],
 .ModelPickerTriggerEffortText-A0zjPh[data-max-effort="true"],
-button[data-composer-navigation-target="reasoning"][data-selected-reasoning-effort="ultra"] .ModelPickerTriggerLabel-xR9gDc > span:last-child {
+button[data-composer-navigation-target="reasoning"][data-selected-reasoning-effort="ultra"] .ModelPickerTriggerLabel-xR9gDc > span:last-child:not(:has(*)) {
   background: linear-gradient(90deg, #dfb867 0%, #e45c7a 42%, #be86ff 78%, #f3d796 100%) !important;
   background-size: 200% auto !important;
   -webkit-background-clip: text !important;
@@ -1023,7 +1066,7 @@ html[data-theme="light"] .ModelPickerDropdownContent-BBm8p1[data-cc-effort-tier=
 html[data-theme="light"] .FittedEffort-azuwm7[data-reasoning-effort="ultra"],
 html[data-theme="light"] .ModelPickerDropdownContent-BBm8p1[data-cc-effort-tier="6"] .FittedEffort-azuwm7[data-reasoning-effort="ultra"],
 html[data-theme="light"] .ModelPickerTriggerEffortText-A0zjPh[data-max-effort="true"],
-html[data-theme="light"] button[data-composer-navigation-target="reasoning"][data-selected-reasoning-effort="ultra"] .ModelPickerTriggerLabel-xR9gDc > span:last-child {
+html[data-theme="light"] button[data-composer-navigation-target="reasoning"][data-selected-reasoning-effort="ultra"] .ModelPickerTriggerLabel-xR9gDc > span:last-child:not(:has(*)) {
   background: linear-gradient(90deg, #8b6216 0%, #c42842 45%, #7e3fd6 80%, #8b6216 100%) !important;
   background-size: 200% auto !important;
   -webkit-background-clip: text !important;
@@ -1033,19 +1076,19 @@ html[data-theme="light"] button[data-composer-navigation-target="reasoning"][dat
 }
 
 .ModelPickerTriggerEffortText-A0zjPh[data-cc-trigger-tier="2"],
-[data-cc-trigger-tier="2"] .ModelPickerTriggerLabel-xR9gDc > span:last-child {
+[data-cc-trigger-tier="2"] .ModelPickerTriggerLabel-xR9gDc > span:last-child:not(:has(.ModelPickerTriggerEffortText-A0zjPh[data-max-effort="true"])) {
   color: var(--cc-gold) !important;
 }
 .ModelPickerTriggerEffortText-A0zjPh[data-cc-trigger-tier="3"],
-[data-cc-trigger-tier="3"] .ModelPickerTriggerLabel-xR9gDc > span:last-child {
+[data-cc-trigger-tier="3"] .ModelPickerTriggerLabel-xR9gDc > span:last-child:not(:has(.ModelPickerTriggerEffortText-A0zjPh[data-max-effort="true"])) {
   color: var(--cc-accent) !important;
 }
 .ModelPickerTriggerEffortText-A0zjPh[data-cc-trigger-tier="4"],
-[data-cc-trigger-tier="4"] .ModelPickerTriggerLabel-xR9gDc > span:last-child {
+[data-cc-trigger-tier="4"] .ModelPickerTriggerLabel-xR9gDc > span:last-child:not(:has(.ModelPickerTriggerEffortText-A0zjPh[data-max-effort="true"])) {
   color: var(--cc-gold) !important;
 }
 .ModelPickerTriggerEffortText-A0zjPh[data-cc-trigger-tier="5"],
-[data-cc-trigger-tier="5"] .ModelPickerTriggerLabel-xR9gDc > span:last-child {
+[data-cc-trigger-tier="5"] .ModelPickerTriggerLabel-xR9gDc > span:last-child:not(:has(.ModelPickerTriggerEffortText-A0zjPh[data-max-effort="true"])) {
   color: var(--cc-crimson) !important;
 }
 
@@ -1107,7 +1150,7 @@ html[data-theme="light"] button[data-composer-navigation-target="reasoning"][dat
   .ViewToggleEffortLabel-mpNoee[data-maximum="true"],
   .FittedEffort-azuwm7[data-reasoning-effort="ultra"],
   .ModelPickerTriggerEffortText-A0zjPh[data-max-effort="true"],
-  button[data-composer-navigation-target="reasoning"][data-selected-reasoning-effort="ultra"] .ModelPickerTriggerLabel-xR9gDc > span:last-child {
+  button[data-composer-navigation-target="reasoning"][data-selected-reasoning-effort="ultra"] .ModelPickerTriggerLabel-xR9gDc > span:last-child:not(:has(*)) {
     animation: none !important;
   }
 }
