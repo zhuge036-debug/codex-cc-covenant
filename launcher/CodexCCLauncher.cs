@@ -1434,6 +1434,26 @@ namespace CodexCCGeass
             catch { }
         }
 
+        // Other Codex Desktop themes built on this launcher ship their own taskbar-icon guard. If two
+        // run at once they keep re-stamping the Codex window with their own icon and the taskbar icon
+        // flickers. Every guard also listens on this shared, theme-neutral event; a new guard pulses it
+        // once so any other theme's guard leaves cleanly (nothing is killed). Restore mode does not.
+        private const string IconGuardHandoffEventName = "Local\\CodexDesktopThemeIconGuardHandoff_v1";
+
+        private static void TakeOverFromOtherThemeIconGuards()
+        {
+            try
+            {
+                using (EventWaitHandle handoff = new EventWaitHandle(false, EventResetMode.ManualReset, IconGuardHandoffEventName))
+                {
+                    handoff.Set();
+                    Thread.Sleep(400);
+                    handoff.Reset();
+                }
+            }
+            catch { }
+        }
+
         private static void StartIconGuardForCodex()
         {
             try
@@ -1470,6 +1490,7 @@ namespace CodexCCGeass
         private static void RunIconGuardLoop(int initialPid)
         {
             SignalExistingIconGuardsStop();
+            TakeOverFromOtherThemeIconGuards();
 
             bool createdNew;
             using (Mutex mutex = new Mutex(true, IconGuardMutexName, out createdNew))
@@ -1486,6 +1507,9 @@ namespace CodexCCGeass
                 using (EventWaitHandle stopEvent = new EventWaitHandle(false, EventResetMode.ManualReset, IconGuardStopEventName))
                 {
                     try { stopEvent.Reset(); } catch { }
+                    EventWaitHandle handoffEvent = null;
+                    try { handoffEvent = new EventWaitHandle(false, EventResetMode.ManualReset, IconGuardHandoffEventName); } catch { }
+                    WaitHandle[] stopSignals = handoffEvent != null ? new WaitHandle[] { stopEvent, handoffEvent } : new WaitHandle[] { stopEvent };
 
                     string icoPath = EnsureIconFilePath();
                     string selfExe = Assembly.GetExecutingAssembly().Location;
@@ -1540,7 +1564,7 @@ namespace CodexCCGeass
                                 }
                             }
 
-                            if (stopEvent.WaitOne(1500)) break;
+                            if (WaitHandle.WaitAny(stopSignals, 1500) != WaitHandle.WaitTimeout) break;
                         }
                     }
                     finally
