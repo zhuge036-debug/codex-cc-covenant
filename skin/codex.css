@@ -95,18 +95,22 @@ html[data-theme="dark"] {
   --cc-diff-removed-fg: #e86b7a;
 
   /* Primary composer action button tokens (Night — Refined Brushed Champagne Gold) */
-  --cc-btn-primary-bg: linear-gradient(180deg, #dec282 0%, #b59148 100%);
+  --cc-btn-primary-bg: linear-gradient(180deg, #e6cb8e 0%, #b8944c 100%);
   --cc-btn-primary-ink: #111613;
-  --cc-btn-primary-border: rgba(242, 219, 162, 0.42);
-  --cc-btn-primary-shadow: 0 4px 12px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 250, 232, 0.48);
+  --cc-btn-primary-border: rgba(246, 226, 180, 0.50);
+  --cc-btn-primary-shadow: 0 1px 2px rgba(0, 0, 0, 0.32), 0 4px 12px -3px rgba(223, 184, 103, 0.32), inset 0 1px 0 rgba(255, 250, 232, 0.62), inset 0 -1px 0 rgba(110, 80, 30, 0.26);
+  --cc-btn-disabled-bg: rgba(223, 184, 103, 0.12);
+  --cc-btn-disabled-ink: rgba(223, 184, 103, 0.42);
 
-  /* Flagship Jeweler-Bezel Composer Tokens (Night, Zero-Lag) */
-  --cc-composer-bg: linear-gradient(180deg, rgba(19, 28, 25, 0.95) 0%, rgba(11, 16, 15, 0.98) 100%);
-  --cc-composer-rim: linear-gradient(180deg, rgba(238, 206, 130, 0.42) 0%, rgba(223, 184, 103, 0.18) 52%, rgba(255, 255, 255, 0.07) 100%);
-  --cc-composer-rim-focus: linear-gradient(135deg, rgba(238, 206, 130, 0.68) 0%, rgba(217, 56, 82, 0.44) 48%, rgba(183, 217, 104, 0.52) 100%);
-  --cc-composer-shadow: 0 16px 36px -12px rgba(0, 0, 0, 0.60), 0 4px 10px rgba(0, 0, 0, 0.30), inset 0 1px 0 rgba(255, 244, 214, 0.16);
-  --cc-composer-shadow-focus: 0 20px 44px -12px rgba(0, 0, 0, 0.70), 0 0 22px -6px rgba(217, 56, 82, 0.22), inset 0 1px 0 rgba(255, 246, 220, 0.24);
-  --cc-composer-crown-bg: #101715;
+  /* Composer (Night): an opaque jade-black slab a step above the surface, a graded gold hairline,
+     layered soft shadows, and a gold-to-crimson catch-light that only appears on focus */
+  --cc-composer-bg: linear-gradient(180deg, #17211e 0%, #0f1614 100%);
+  --cc-composer-rim: linear-gradient(180deg, rgba(236, 210, 150, 0.30) 0%, rgba(223, 184, 103, 0.10) 100%);
+  --cc-composer-rim-focus: linear-gradient(180deg, rgba(238, 210, 140, 0.60) 0%, rgba(217, 56, 82, 0.34) 100%);
+  --cc-composer-shadow: 0 1px 1px rgba(0, 0, 0, 0.24), 0 6px 16px -6px rgba(0, 0, 0, 0.50), 0 26px 50px -26px rgba(0, 0, 0, 0.76), inset 0 1px 0 rgba(255, 244, 214, 0.06);
+  --cc-composer-shadow-focus: 0 0 0 3px rgba(223, 184, 103, 0.10), 0 1px 1px rgba(0, 0, 0, 0.24), 0 8px 20px -6px rgba(0, 0, 0, 0.54), 0 30px 56px -26px rgba(0, 0, 0, 0.80), inset 0 1px 0 rgba(255, 244, 214, 0.08);
+  --cc-composer-crown-bg: #17211e;
+  --cc-catch-light: linear-gradient(in oklab 90deg, rgba(223, 184, 103, 0) 0%, rgba(240, 216, 160, 0.95) 34%, rgba(217, 56, 82, 0.85) 66%, rgba(217, 56, 82, 0) 100%);
   --cc-plaque-ink: rgba(223, 184, 103, 0.62);
 
   --cc-shadow-elevated: 0 8px 22px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.04);
@@ -188,17 +192,20 @@ html[data-theme="dark"] {
     --cc-diff-removed-bg: rgba(196, 40, 66, 0.10);
     --cc-diff-removed-fg: #ad1e36;
 
-    --cc-btn-primary-bg: linear-gradient(180deg, #2d3b32 0%, #1d2721 100%);
+    --cc-btn-primary-bg: linear-gradient(180deg, #34443a 0%, #1f2a23 100%);
     --cc-btn-primary-ink: #efe0b8;
-    --cc-btn-primary-border: rgba(169, 129, 49, 0.44);
-    --cc-btn-primary-shadow: 0 4px 12px rgba(24, 34, 28, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    --cc-btn-primary-border: rgba(176, 138, 62, 0.58);
+    --cc-btn-primary-shadow: 0 1px 2px rgba(24, 34, 28, 0.16), 0 4px 12px -4px rgba(24, 34, 28, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -1px 0 rgba(0, 0, 0, 0.20);
+    --cc-btn-disabled-bg: rgba(36, 48, 40, 0.08);
+    --cc-btn-disabled-ink: rgba(36, 48, 40, 0.36);
 
-    --cc-composer-bg: linear-gradient(180deg, rgba(255, 254, 251, 0.98) 0%, rgba(248, 244, 236, 0.96) 100%);
-    --cc-composer-rim: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(176, 138, 62, 0.36) 55%, rgba(169, 129, 49, 0.22) 100%);
-    --cc-composer-rim-focus: linear-gradient(135deg, rgba(169, 129, 49, 0.62) 0%, rgba(196, 40, 66, 0.38) 50%, rgba(78, 110, 27, 0.48) 100%);
-    --cc-composer-shadow: 0 16px 34px -14px rgba(30, 38, 33, 0.14), 0 4px 10px rgba(30, 38, 33, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.98);
-    --cc-composer-shadow-focus: 0 20px 42px -12px rgba(30, 38, 33, 0.18), 0 0 20px -6px rgba(196, 40, 66, 0.18), inset 0 1px 0 rgba(255, 255, 255, 1);
-    --cc-composer-crown-bg: #faf7f0;
+    --cc-composer-bg: linear-gradient(180deg, #fffefb 0%, #fbf8f1 100%);
+    --cc-composer-rim: linear-gradient(180deg, rgba(150, 118, 52, 0.15) 0%, rgba(150, 118, 52, 0.24) 100%);
+    --cc-composer-rim-focus: linear-gradient(180deg, rgba(169, 129, 49, 0.52) 0%, rgba(196, 40, 66, 0.30) 100%);
+    --cc-composer-shadow: 0 1px 2px rgba(40, 34, 20, 0.05), 0 6px 16px -8px rgba(60, 48, 20, 0.12), 0 24px 44px -24px rgba(60, 48, 20, 0.20), inset 0 1px 0 #ffffff;
+    --cc-composer-shadow-focus: 0 0 0 3px rgba(169, 129, 49, 0.10), 0 1px 2px rgba(40, 34, 20, 0.05), 0 8px 20px -8px rgba(60, 48, 20, 0.15), 0 28px 50px -24px rgba(60, 48, 20, 0.24), inset 0 1px 0 #ffffff;
+    --cc-composer-crown-bg: #fffefb;
+    --cc-catch-light: linear-gradient(in oklab 90deg, rgba(169, 129, 49, 0) 0%, rgba(176, 138, 62, 0.85) 34%, rgba(196, 40, 66, 0.72) 66%, rgba(196, 40, 66, 0) 100%);
     --cc-plaque-ink: rgba(135, 98, 22, 0.70);
 
     --cc-shadow-elevated: 0 6px 20px rgba(30, 38, 33, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.78);
@@ -282,17 +289,20 @@ body.theme-light {
   --cc-diff-removed-bg: rgba(196, 40, 66, 0.10);
   --cc-diff-removed-fg: #ad1e36;
 
-  --cc-btn-primary-bg: linear-gradient(180deg, #2d3b32 0%, #1d2721 100%);
+  --cc-btn-primary-bg: linear-gradient(180deg, #34443a 0%, #1f2a23 100%);
   --cc-btn-primary-ink: #efe0b8;
-  --cc-btn-primary-border: rgba(169, 129, 49, 0.44);
-  --cc-btn-primary-shadow: 0 4px 12px rgba(24, 34, 28, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  --cc-btn-primary-border: rgba(176, 138, 62, 0.58);
+  --cc-btn-primary-shadow: 0 1px 2px rgba(24, 34, 28, 0.16), 0 4px 12px -4px rgba(24, 34, 28, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -1px 0 rgba(0, 0, 0, 0.20);
+  --cc-btn-disabled-bg: rgba(36, 48, 40, 0.08);
+  --cc-btn-disabled-ink: rgba(36, 48, 40, 0.36);
 
-  --cc-composer-bg: linear-gradient(180deg, rgba(255, 254, 251, 0.98) 0%, rgba(248, 244, 236, 0.96) 100%);
-  --cc-composer-rim: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(176, 138, 62, 0.36) 55%, rgba(169, 129, 49, 0.22) 100%);
-  --cc-composer-rim-focus: linear-gradient(135deg, rgba(169, 129, 49, 0.62) 0%, rgba(196, 40, 66, 0.38) 50%, rgba(78, 110, 27, 0.48) 100%);
-  --cc-composer-shadow: 0 16px 34px -14px rgba(30, 38, 33, 0.14), 0 4px 10px rgba(30, 38, 33, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.98);
-  --cc-composer-shadow-focus: 0 20px 42px -12px rgba(30, 38, 33, 0.18), 0 0 20px -6px rgba(196, 40, 66, 0.18), inset 0 1px 0 rgba(255, 255, 255, 1);
-  --cc-composer-crown-bg: #faf7f0;
+  --cc-composer-bg: linear-gradient(180deg, #fffefb 0%, #fbf8f1 100%);
+  --cc-composer-rim: linear-gradient(180deg, rgba(150, 118, 52, 0.15) 0%, rgba(150, 118, 52, 0.24) 100%);
+  --cc-composer-rim-focus: linear-gradient(180deg, rgba(169, 129, 49, 0.52) 0%, rgba(196, 40, 66, 0.30) 100%);
+  --cc-composer-shadow: 0 1px 2px rgba(40, 34, 20, 0.05), 0 6px 16px -8px rgba(60, 48, 20, 0.12), 0 24px 44px -24px rgba(60, 48, 20, 0.20), inset 0 1px 0 #ffffff;
+  --cc-composer-shadow-focus: 0 0 0 3px rgba(169, 129, 49, 0.10), 0 1px 2px rgba(40, 34, 20, 0.05), 0 8px 20px -8px rgba(60, 48, 20, 0.15), 0 28px 50px -24px rgba(60, 48, 20, 0.24), inset 0 1px 0 #ffffff;
+  --cc-composer-crown-bg: #fffefb;
+  --cc-catch-light: linear-gradient(in oklab 90deg, rgba(169, 129, 49, 0) 0%, rgba(176, 138, 62, 0.85) 34%, rgba(196, 40, 66, 0.72) 66%, rgba(196, 40, 66, 0) 100%);
   --cc-plaque-ink: rgba(135, 98, 22, 0.70);
 
   --cc-shadow-elevated: 0 6px 20px rgba(30, 38, 33, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.78);
@@ -528,6 +538,12 @@ button[data-sidebar-destination][data-uniform][data-selected]::before {
   box-shadow: none !important;
 }
 
+/* Codex's composer root scrolls (overflow: auto), which cut the top half off the crown inlaid in
+   the top hairline. The body inside handles its own scrolling, so let the root overflow. */
+:has(> [data-composer-body]) {
+  overflow: visible !important;
+}
+
 [data-composer-body],
 [data-testid="composer"] {
   position: relative !important;
@@ -538,49 +554,48 @@ button[data-sidebar-destination][data-uniform][data-selected]::before {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   border: 1px solid transparent !important;
-  border-radius: 22px !important;
+  border-radius: 20px !important;
   box-shadow: var(--cc-composer-shadow) !important;
-  transition: transform 0.18s ease, box-shadow 0.20s ease;
+  transition: box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Top center specular gold->crimson->chartreuse catch-light */
+/* Catch-light along the top edge, gold into Geass crimson. Hidden at rest, widens on focus. */
 [data-composer-body]::before {
   content: "";
   position: absolute;
   top: -1px;
-  left: 16%;
-  right: 16%;
-  height: 1.5px;
+  left: 8%;
+  right: 8%;
+  height: 1px;
   pointer-events: none;
-  background: linear-gradient(90deg, transparent 0%, var(--cc-gold) 36%, var(--cc-crimson) 50%, var(--cc-accent) 64%, transparent 100%);
-  opacity: 0.64;
-  transition: left 0.22s ease, right 0.22s ease, opacity 0.20s ease;
+  background: var(--cc-catch-light);
+  opacity: 0;
+  transform: scaleX(0.4);
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease;
 }
 
-/* Signature Watch-Crown Emblem: Antique Gold Geass Bird at rest -> Awakens Crimson on Focus! */
+/* Watch-crown: the gold Geass bird is inlaid in the top hairline on a patch of the composer's
+   own colour; it awakens crimson on focus. */
 [data-composer-body]::after {
   content: "";
   position: absolute;
-  top: -10px;
+  top: -7px;
   left: 50%;
-  transform: translateX(-50%);
   z-index: 5;
-  width: 38px;
-  height: 19px;
-  border-radius: 999px;
+  width: 32px;
+  height: 14px;
+  margin-left: -16px;
+  border-radius: 7px;
   background-color: var(--cc-composer-crown-bg);
   background-image: var(--cc-sigil-gold);
-  background-size: 20px 13px;
+  background-size: 17px 11px;
   background-repeat: no-repeat;
   background-position: center;
-  border: 1px solid var(--cc-gold-hairline-strong);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.40);
   pointer-events: none;
-  transition: border-color 0.20s ease, box-shadow 0.20s ease, transform 0.20s ease;
+  transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 [data-composer-body]:focus-within {
-  transform: translateY(-1px);
   background:
     var(--cc-composer-bg) padding-box,
     var(--cc-composer-rim-focus) border-box !important;
@@ -588,17 +603,13 @@ button[data-sidebar-destination][data-uniform][data-selected]::before {
 }
 
 [data-composer-body]:focus-within::before {
-  left: 8%;
-  right: 8%;
-  opacity: 0.96;
+  opacity: 0.75;
+  transform: scaleX(1);
 }
 
-/* Awakening State: Composer Crown ignites into Crimson Geass Bird Emblem! */
 [data-composer-body]:focus-within::after {
   background-image: var(--cc-sigil-crimson);
-  border-color: var(--cc-crimson-border);
-  box-shadow: 0 0 12px var(--cc-crimson-glow), 0 2px 8px rgba(0, 0, 0, 0.45);
-  transform: translateX(-50%) scale(1.06);
+  transform: scale(1.12);
 }
 
 [data-codex-composer="true"],
@@ -606,7 +617,7 @@ button[data-sidebar-destination][data-uniform][data-selected]::before {
   caret-color: var(--cc-accent) !important;
 }
 
-/* Unified Jewel-Cut Primary Action & Voice Button (Brushed Champagne Gold / Deep Jade) */
+/* Primary action and voice buttons: jewel-cut champagne gold (night) / deep jade (day) */
 [data-composer-body] button[type="submit"],
 [data-composer-body] .bg-composer-primary,
 [data-composer-voice-start="true"] {
@@ -614,13 +625,32 @@ button[data-sidebar-destination][data-uniform][data-selected]::before {
   color: var(--cc-btn-primary-ink) !important;
   border: 1px solid var(--cc-btn-primary-border) !important;
   box-shadow: var(--cc-btn-primary-shadow) !important;
-  transition: transform 0.14s ease, filter 0.14s ease !important;
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
 }
 
+[data-composer-body] button[type="submit"]:hover,
 [data-composer-body] .bg-composer-primary:hover,
 [data-composer-voice-start="true"]:hover {
-  transform: translateY(-1px) scale(1.03);
-  filter: brightness(1.07);
+  transform: translateY(-1px) scale(1.04);
+}
+
+[data-composer-body] button[type="submit"]:disabled,
+[data-composer-body] button[type="submit"][aria-disabled="true"],
+[data-composer-body] .bg-composer-primary:disabled,
+[data-composer-body] .bg-composer-primary[aria-disabled="true"] {
+  background: var(--cc-btn-disabled-bg) !important;
+  color: var(--cc-btn-disabled-ink) !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+[data-composer-body] button[type="submit"]:active,
+[data-composer-body] .bg-composer-primary:active,
+[data-composer-voice-start="true"]:active {
+  transform: scale(0.95);
+  transition-duration: 0.08s !important;
 }
 
 /* --- 7. Unified User Bubbles (Clean & Uncluttered), Links, Code & Diffs --- */
@@ -1152,6 +1182,20 @@ html[data-theme="light"] button[data-composer-navigation-target="reasoning"][dat
   .ModelPickerTriggerEffortText-A0zjPh[data-max-effort="true"],
   button[data-composer-navigation-target="reasoning"][data-selected-reasoning-effort="ultra"] .ModelPickerTriggerLabel-xR9gDc > span:last-child:not(:has(*)) {
     animation: none !important;
+  }
+  [data-composer-body],
+  [data-composer-body]::before,
+  [data-composer-body]::after,
+  [data-composer-body] button,
+  [data-composer-voice-start="true"] {
+    transition: none !important;
+  }
+  [data-composer-body]:focus-within::after,
+  [data-composer-body] button:hover,
+  [data-composer-body] button:active,
+  [data-composer-voice-start="true"]:hover,
+  [data-composer-voice-start="true"]:active {
+    transform: none !important;
   }
 }
 
