@@ -341,9 +341,11 @@ body::before {
   transform: translateZ(0);
 }
 
+/* No z-index here: the root already paints above the body::before backdrop by tree order.
+   A z-index made it a layer of its own that covered Codex's built-in browser, whose page
+   sits in a fixed layer placed after the root, so links opened there showed a blank pane. */
 #root {
   position: relative;
-  z-index: 1;
   background: transparent !important;
 }
 
