@@ -1,6 +1,6 @@
 /* Code Geass · C.C. Geass Covenant — Renderer Payload (Birthday Gift Edition for 瑾瑜)
  * Unified renderer engine shared by both Codex-CC-Covenant.exe and codex-cc-runtime.mjs:
- *  - Pixel-symmetric Flexbox top-bar Geass plaque (click to replay Jinyu's Birthday Ceremony)
+ *  - Pixel-symmetric Flexbox top-bar Geass plaque (click to switch between Daylight and Night)
  *  - 5-Act 120fps pure-GPU Birthday Ceremony -> Infinite serene orbiting/breathing loop -> Click to enter
  *  - Decoupled 4-stage 120fps Day/Night ceremony + native Electron titlebar symbolColor sync
  *  - Pre-mounted WAAPI compositor-thread 120fps send-message Geass pulse (zero DOM allocation)
@@ -528,31 +528,6 @@ html[data-theme="light"] #${INTRO_OVERLAY_ID}:not([data-target-mode]) .cc-bday-c
   }
 
   const RELIC_CSS = `
-#${RELIC_BTN_ID} {
-  position: fixed;
-  left: 8px;
-  bottom: 92px;
-  width: 36px;
-  height: 36px;
-  z-index: 45;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border-radius: 8px;
-  background: transparent;
-  border: 1px solid transparent;
-  box-shadow: none;
-  color: var(--color-text-tertiary, rgba(255, 255, 255, 0.50));
-  cursor: pointer;
-  transition: color 0.16s ease, background-color 0.16s ease;
-}
-html[data-theme="light"] #${RELIC_BTN_ID} { color: var(--color-text-tertiary, rgba(26, 28, 31, 0.50)); }
-#${RELIC_BTN_ID}:hover { background-color: rgba(223, 184, 103, 0.10); color: #d93852; }
-html[data-theme="light"] #${RELIC_BTN_ID}:hover { background-color: rgba(169, 129, 49, 0.11); color: #c42842; }
-#${RELIC_BTN_ID}:active { transform: scale(0.95); }
-#${RELIC_BTN_ID} svg { width: 19px; height: 13px; display: block; }
-
 /* Pixel-exact symmetric Flexbox top-bar Geass plaque (left/right padding 100% equal!) */
 #${PLAQUE_BTN_ID} {
   position: fixed;
@@ -827,20 +802,16 @@ html[data-theme="light"] #${PLAQUE_BTN_ID}:hover .cc-plaque-text {
 
     const mountNode = document.body || document.documentElement;
 
-    let btn = document.getElementById(RELIC_BTN_ID);
-    if (btn) btn.remove();
-    btn = document.createElement('button');
-    btn.id = RELIC_BTN_ID;
-    btn.type = 'button';
-    btn.innerHTML = '<svg viewBox="0 0 240 160" fill="currentColor" aria-hidden="true">' + GEASS_SIGIL_PATHS + '</svg>';
-    mountNode.appendChild(btn);
+    // Codex 26.1209 moved its sidebar, so the old corner toggle button landed on the thread list.
+    // The top plaque now switches Daylight / Night; drop any toggle left by an older injection.
+    const staleToggle = document.getElementById(RELIC_BTN_ID);
+    if (staleToggle) staleToggle.remove();
 
     let plaqueBtn = document.getElementById(PLAQUE_BTN_ID);
     if (plaqueBtn) plaqueBtn.remove();
     plaqueBtn = document.createElement('button');
     plaqueBtn.id = PLAQUE_BTN_ID;
     plaqueBtn.type = 'button';
-    plaqueBtn.setAttribute('aria-label', '重温瑾瑜的生日契约仪式');
     plaqueBtn.innerHTML =
       '<svg class="cc-plaque-bird" viewBox="0 0 240 160" fill="currentColor" aria-hidden="true">' + GEASS_SIGIL_PATHS + '</svg>' +
       '<span class="cc-plaque-text">CODE GEASS · C.C. COVENANT</span>';
@@ -904,8 +875,7 @@ html[data-theme="light"] #${PLAQUE_BTN_ID}:hover .cc-plaque-text {
 
     const syncBtnTooltip = () => {
       const mode = getCurrentMode();
-      btn.removeAttribute('title');
-      btn.setAttribute('aria-label', mode === 'dark' ? '切换到白昼模式' : '切换到暗夜模式');
+      plaqueBtn.setAttribute('aria-label', mode === 'dark' ? '切换到白昼模式' : '切换到暗夜模式');
     };
     syncBtnTooltip();
 
@@ -1053,14 +1023,6 @@ html[data-theme="light"] #${PLAQUE_BTN_ID}:hover .cc-plaque-text {
             });
           });
         }, 270));
-      });
-    };
-
-    const playBirthdayReplay = () => {
-      if (isTransitioning) return;
-      isTransitioning = true;
-      showBirthdayStage(true, () => {
-        isTransitioning = false;
       });
     };
 
@@ -1259,8 +1221,10 @@ html[data-theme="light"] #${PLAQUE_BTN_ID}:hover .cc-plaque-text {
         let bestOp = 0.25;
         for (let j = 0; j < items.length; j++) {
           const item = items[j];
-          const isMax = item.getAttribute('data-max-effort') === 'true';
-          let t = isMax ? 6 : mapEffortTextToTier(item.textContent);
+          // Codex 26.1209+ marks the level with data-reasoning-effort; older builds used data-max-effort.
+          const effortKey = item.getAttribute('data-reasoning-effort');
+          const isMax = item.getAttribute('data-max-effort') === 'true' || effortKey === 'ultra';
+          let t = isMax ? 6 : ((effortKey && mapEffortTextToTier(effortKey)) || mapEffortTextToTier(item.textContent));
           if (t > 0) item.setAttribute('data-cc-trigger-tier', String(t));
           const op = parseFloat(getComputedStyle(item).opacity || '0');
           if (op > bestOp) {
@@ -1408,8 +1372,7 @@ html[data-theme="light"] #${PLAQUE_BTN_ID}:hover .cc-plaque-text {
       playTransitionAndSwitch(nextMode);
     };
 
-    btn.addEventListener('click', onToggleClick);
-    plaqueBtn.addEventListener('click', playBirthdayReplay);
+    plaqueBtn.addEventListener('click', onToggleClick);
 
     let unsubNativeSystemTheme = null;
     try {

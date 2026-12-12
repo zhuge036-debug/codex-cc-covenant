@@ -1259,24 +1259,12 @@ namespace CodexCCGeass
                     }
 
                     string launchArgs = "--remote-debugging-port=" + port + " --remote-debugging-address=127.0.0.1";
+                    // Start Codex through package activation first. Started from its exe path, Codex has no
+                    // package identity, so its built-in updater fails ("no package identity") and a staged
+                    // update is never applied. Activation also always opens the newest registered version.
                     bool started = false;
-                    Exception directErr = null;
-                    try
-                    {
-                        ProcessStartInfo psi = new ProcessStartInfo();
-                        psi.FileName = install.ExePath;
-                        psi.Arguments = launchArgs;
-                        psi.WorkingDirectory = Path.GetDirectoryName(install.ExePath);
-                        psi.UseShellExecute = true;
-                        Process.Start(psi);
-                        started = true;
-                    }
-                    catch (Exception ex)
-                    {
-                        directErr = ex;
-                    }
-
-                    if (!started && !string.IsNullOrEmpty(install.PackageFamilyName))
+                    Exception activateErr = null;
+                    if (!string.IsNullOrEmpty(install.PackageFamilyName))
                     {
                         try
                         {
@@ -1285,14 +1273,32 @@ namespace CodexCCGeass
                         }
                         catch (Exception aamErr)
                         {
-                            throw new Exception(
-                                "无法拉起 Codex 桌面客户端（直接启动与 Store COM 激活均失败）：" +
-                                (directErr != null ? directErr.Message : "") + " / " + aamErr.Message);
+                            activateErr = aamErr;
                         }
                     }
-                    else if (!started && directErr != null)
+
+                    if (!started)
                     {
-                        throw directErr;
+                        if (string.IsNullOrEmpty(install.ExePath))
+                        {
+                            throw activateErr ?? new Exception("找不到 Codex 桌面客户端。");
+                        }
+                        try
+                        {
+                            ProcessStartInfo psi = new ProcessStartInfo();
+                            psi.FileName = install.ExePath;
+                            psi.Arguments = launchArgs;
+                            psi.WorkingDirectory = Path.GetDirectoryName(install.ExePath);
+                            psi.UseShellExecute = true;
+                            Process.Start(psi);
+                            started = true;
+                        }
+                        catch (Exception directErr)
+                        {
+                            throw new Exception(
+                                "无法拉起 Codex 桌面客户端（应用激活与直接启动均失败）：" +
+                                (activateErr != null ? activateErr.Message : "") + " / " + directErr.Message);
+                        }
                     }
 
                     DateTime deadline = DateTime.UtcNow.AddSeconds(28);

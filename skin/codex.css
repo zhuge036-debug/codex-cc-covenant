@@ -1080,7 +1080,7 @@ html[data-theme="light"] .ModelPickerDropdownContent-BBm8p1[data-cc-effort-tier=
 .ModelPickerDropdownContent-BBm8p1[data-cc-effort-tier="6"] .ViewToggleEffortLabel-mpNoee,
 .FittedEffort-azuwm7[data-reasoning-effort="ultra"],
 .ModelPickerDropdownContent-BBm8p1[data-cc-effort-tier="6"] .FittedEffort-azuwm7[data-reasoning-effort="ultra"],
-.ModelPickerTriggerEffortText-A0zjPh[data-max-effort="true"],
+.ModelPickerTriggerEffortText-A0zjPh:is([data-max-effort="true"],[data-reasoning-effort="ultra"]),
 button[data-composer-navigation-target="reasoning"][data-selected-reasoning-effort="ultra"] .ModelPickerTriggerLabel-xR9gDc > span:last-child:not(:has(*)) {
   background: linear-gradient(90deg, #dfb867 0%, #e45c7a 42%, #be86ff 78%, #f3d796 100%) !important;
   background-size: 200% auto !important;
@@ -1095,7 +1095,7 @@ html[data-theme="light"] .ViewToggleEffortLabel-mpNoee[data-maximum="true"],
 html[data-theme="light"] .ModelPickerDropdownContent-BBm8p1[data-cc-effort-tier="6"] .ViewToggleEffortLabel-mpNoee,
 html[data-theme="light"] .FittedEffort-azuwm7[data-reasoning-effort="ultra"],
 html[data-theme="light"] .ModelPickerDropdownContent-BBm8p1[data-cc-effort-tier="6"] .FittedEffort-azuwm7[data-reasoning-effort="ultra"],
-html[data-theme="light"] .ModelPickerTriggerEffortText-A0zjPh[data-max-effort="true"],
+html[data-theme="light"] .ModelPickerTriggerEffortText-A0zjPh:is([data-max-effort="true"],[data-reasoning-effort="ultra"]),
 html[data-theme="light"] button[data-composer-navigation-target="reasoning"][data-selected-reasoning-effort="ultra"] .ModelPickerTriggerLabel-xR9gDc > span:last-child:not(:has(*)) {
   background: linear-gradient(90deg, #8b6216 0%, #c42842 45%, #7e3fd6 80%, #8b6216 100%) !important;
   background-size: 200% auto !important;
@@ -1106,19 +1106,19 @@ html[data-theme="light"] button[data-composer-navigation-target="reasoning"][dat
 }
 
 .ModelPickerTriggerEffortText-A0zjPh[data-cc-trigger-tier="2"],
-[data-cc-trigger-tier="2"] .ModelPickerTriggerLabel-xR9gDc > span:last-child:not(:has(.ModelPickerTriggerEffortText-A0zjPh[data-max-effort="true"])) {
+[data-cc-trigger-tier="2"] .ModelPickerTriggerLabel-xR9gDc > span:last-child:not(:has(.ModelPickerTriggerEffortText-A0zjPh:is([data-max-effort="true"],[data-reasoning-effort="ultra"]))) {
   color: var(--cc-gold) !important;
 }
 .ModelPickerTriggerEffortText-A0zjPh[data-cc-trigger-tier="3"],
-[data-cc-trigger-tier="3"] .ModelPickerTriggerLabel-xR9gDc > span:last-child:not(:has(.ModelPickerTriggerEffortText-A0zjPh[data-max-effort="true"])) {
+[data-cc-trigger-tier="3"] .ModelPickerTriggerLabel-xR9gDc > span:last-child:not(:has(.ModelPickerTriggerEffortText-A0zjPh:is([data-max-effort="true"],[data-reasoning-effort="ultra"]))) {
   color: var(--cc-accent) !important;
 }
 .ModelPickerTriggerEffortText-A0zjPh[data-cc-trigger-tier="4"],
-[data-cc-trigger-tier="4"] .ModelPickerTriggerLabel-xR9gDc > span:last-child:not(:has(.ModelPickerTriggerEffortText-A0zjPh[data-max-effort="true"])) {
+[data-cc-trigger-tier="4"] .ModelPickerTriggerLabel-xR9gDc > span:last-child:not(:has(.ModelPickerTriggerEffortText-A0zjPh:is([data-max-effort="true"],[data-reasoning-effort="ultra"]))) {
   color: var(--cc-gold) !important;
 }
 .ModelPickerTriggerEffortText-A0zjPh[data-cc-trigger-tier="5"],
-[data-cc-trigger-tier="5"] .ModelPickerTriggerLabel-xR9gDc > span:last-child:not(:has(.ModelPickerTriggerEffortText-A0zjPh[data-max-effort="true"])) {
+[data-cc-trigger-tier="5"] .ModelPickerTriggerLabel-xR9gDc > span:last-child:not(:has(.ModelPickerTriggerEffortText-A0zjPh:is([data-max-effort="true"],[data-reasoning-effort="ultra"]))) {
   color: var(--cc-crimson) !important;
 }
 
@@ -1179,7 +1179,7 @@ html[data-theme="light"] button[data-composer-navigation-target="reasoning"][dat
   .Thumb-hwJ5wX::after,
   .ViewToggleEffortLabel-mpNoee[data-maximum="true"],
   .FittedEffort-azuwm7[data-reasoning-effort="ultra"],
-  .ModelPickerTriggerEffortText-A0zjPh[data-max-effort="true"],
+  .ModelPickerTriggerEffortText-A0zjPh:is([data-max-effort="true"],[data-reasoning-effort="ultra"]),
   button[data-composer-navigation-target="reasoning"][data-selected-reasoning-effort="ultra"] .ModelPickerTriggerLabel-xR9gDc > span:last-child:not(:has(*)) {
     animation: none !important;
   }
