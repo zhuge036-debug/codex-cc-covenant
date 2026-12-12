@@ -105,9 +105,11 @@ html[data-theme="dark"] {
   /* Composer (Night): an opaque jade-black slab a step above the surface, a graded gold hairline,
      layered soft shadows, and a gold-to-crimson catch-light that only appears on focus */
   --cc-composer-bg: linear-gradient(180deg, #17211e 0%, #0f1614 100%);
-  --cc-composer-rim: linear-gradient(180deg, rgba(236, 210, 150, 0.30) 0%, rgba(223, 184, 103, 0.10) 100%);
-  --cc-composer-rim-focus: linear-gradient(180deg, rgba(238, 210, 140, 0.60) 0%, rgba(217, 56, 82, 0.34) 100%);
-  --cc-composer-shadow: 0 1px 1px rgba(0, 0, 0, 0.24), 0 6px 16px -6px rgba(0, 0, 0, 0.50), 0 26px 50px -26px rgba(0, 0, 0, 0.76), inset 0 1px 0 rgba(255, 244, 214, 0.06);
+  --cc-composer-rim-top: rgba(236, 210, 150, 0.30);
+  --cc-composer-rim-bottom: rgba(223, 184, 103, 0.10);
+  --cc-composer-rim-top-focus: rgba(238, 210, 140, 0.60);
+  --cc-composer-rim-bottom-focus: rgba(217, 56, 82, 0.34);
+  --cc-composer-shadow: 0 0 0 3px rgba(223, 184, 103, 0), 0 1px 1px rgba(0, 0, 0, 0.24), 0 6px 16px -6px rgba(0, 0, 0, 0.50), 0 26px 50px -26px rgba(0, 0, 0, 0.76), inset 0 1px 0 rgba(255, 244, 214, 0.06);
   --cc-composer-shadow-focus: 0 0 0 3px rgba(223, 184, 103, 0.10), 0 1px 1px rgba(0, 0, 0, 0.24), 0 8px 20px -6px rgba(0, 0, 0, 0.54), 0 30px 56px -26px rgba(0, 0, 0, 0.80), inset 0 1px 0 rgba(255, 244, 214, 0.08);
   --cc-composer-crown-bg: #17211e;
   --cc-catch-light: linear-gradient(in oklab 90deg, rgba(223, 184, 103, 0) 0%, rgba(240, 216, 160, 0.95) 34%, rgba(217, 56, 82, 0.85) 66%, rgba(217, 56, 82, 0) 100%);
@@ -200,9 +202,11 @@ html[data-theme="dark"] {
     --cc-btn-disabled-ink: rgba(36, 48, 40, 0.36);
 
     --cc-composer-bg: linear-gradient(180deg, #fffefb 0%, #fbf8f1 100%);
-    --cc-composer-rim: linear-gradient(180deg, rgba(150, 118, 52, 0.15) 0%, rgba(150, 118, 52, 0.24) 100%);
-    --cc-composer-rim-focus: linear-gradient(180deg, rgba(169, 129, 49, 0.52) 0%, rgba(196, 40, 66, 0.30) 100%);
-    --cc-composer-shadow: 0 1px 2px rgba(40, 34, 20, 0.05), 0 6px 16px -8px rgba(60, 48, 20, 0.12), 0 24px 44px -24px rgba(60, 48, 20, 0.20), inset 0 1px 0 #ffffff;
+    --cc-composer-rim-top: rgba(150, 118, 52, 0.15);
+    --cc-composer-rim-bottom: rgba(150, 118, 52, 0.24);
+    --cc-composer-rim-top-focus: rgba(169, 129, 49, 0.52);
+    --cc-composer-rim-bottom-focus: rgba(196, 40, 66, 0.30);
+    --cc-composer-shadow: 0 0 0 3px rgba(169, 129, 49, 0), 0 1px 2px rgba(40, 34, 20, 0.05), 0 6px 16px -8px rgba(60, 48, 20, 0.12), 0 24px 44px -24px rgba(60, 48, 20, 0.20), inset 0 1px 0 #ffffff;
     --cc-composer-shadow-focus: 0 0 0 3px rgba(169, 129, 49, 0.10), 0 1px 2px rgba(40, 34, 20, 0.05), 0 8px 20px -8px rgba(60, 48, 20, 0.15), 0 28px 50px -24px rgba(60, 48, 20, 0.24), inset 0 1px 0 #ffffff;
     --cc-composer-crown-bg: #fffefb;
     --cc-catch-light: linear-gradient(in oklab 90deg, rgba(169, 129, 49, 0) 0%, rgba(176, 138, 62, 0.85) 34%, rgba(196, 40, 66, 0.72) 66%, rgba(196, 40, 66, 0) 100%);
@@ -297,9 +301,11 @@ body.theme-light {
   --cc-btn-disabled-ink: rgba(36, 48, 40, 0.36);
 
   --cc-composer-bg: linear-gradient(180deg, #fffefb 0%, #fbf8f1 100%);
-  --cc-composer-rim: linear-gradient(180deg, rgba(150, 118, 52, 0.15) 0%, rgba(150, 118, 52, 0.24) 100%);
-  --cc-composer-rim-focus: linear-gradient(180deg, rgba(169, 129, 49, 0.52) 0%, rgba(196, 40, 66, 0.30) 100%);
-  --cc-composer-shadow: 0 1px 2px rgba(40, 34, 20, 0.05), 0 6px 16px -8px rgba(60, 48, 20, 0.12), 0 24px 44px -24px rgba(60, 48, 20, 0.20), inset 0 1px 0 #ffffff;
+  --cc-composer-rim-top: rgba(150, 118, 52, 0.15);
+  --cc-composer-rim-bottom: rgba(150, 118, 52, 0.24);
+  --cc-composer-rim-top-focus: rgba(169, 129, 49, 0.52);
+  --cc-composer-rim-bottom-focus: rgba(196, 40, 66, 0.30);
+  --cc-composer-shadow: 0 0 0 3px rgba(169, 129, 49, 0), 0 1px 2px rgba(40, 34, 20, 0.05), 0 6px 16px -8px rgba(60, 48, 20, 0.12), 0 24px 44px -24px rgba(60, 48, 20, 0.20), inset 0 1px 0 #ffffff;
   --cc-composer-shadow-focus: 0 0 0 3px rgba(169, 129, 49, 0.10), 0 1px 2px rgba(40, 34, 20, 0.05), 0 8px 20px -8px rgba(60, 48, 20, 0.15), 0 28px 50px -24px rgba(60, 48, 20, 0.24), inset 0 1px 0 #ffffff;
   --cc-composer-crown-bg: #fffefb;
   --cc-catch-light: linear-gradient(in oklab 90deg, rgba(169, 129, 49, 0) 0%, rgba(176, 138, 62, 0.85) 34%, rgba(196, 40, 66, 0.72) 66%, rgba(196, 40, 66, 0) 100%);
@@ -544,22 +550,44 @@ button[data-sidebar-destination][data-uniform][data-selected]::before {
   overflow: visible !important;
 }
 
+/* The rim colours are registered so they can animate: a gradient itself cannot transition, so a
+   swapped gradient jumped bright on focus. The rest and focus shadows also keep the same layer
+   list (the focus ring sits at alpha 0 at rest); lists that differ snap halfway instead of easing. */
+@property --cc-rim-a {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: transparent;
+}
+@property --cc-rim-b {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: transparent;
+}
+
 [data-composer-body],
 [data-testid="composer"] {
   position: relative !important;
   overflow: visible !important;
+  --cc-rim-a: var(--cc-composer-rim-top);
+  --cc-rim-b: var(--cc-composer-rim-bottom);
   background:
     var(--cc-composer-bg) padding-box,
-    var(--cc-composer-rim) border-box !important;
+    linear-gradient(180deg, var(--cc-rim-a) 0%, var(--cc-rim-b) 100%) border-box !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   border: 1px solid transparent !important;
   border-radius: 20px !important;
   box-shadow: var(--cc-composer-shadow) !important;
-  transition: box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  transition:
+    box-shadow 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    --cc-rim-a 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    --cc-rim-b 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Catch-light along the top edge, gold into Geass crimson. Hidden at rest, widens on focus. */
+/* Catch-light along the top edge, gold into Geass crimson. Hidden at rest, widens on focus.
+   will-change keeps it on its own layer for good: while the focus transition ran, Chromium drew
+   the 1px line on a GPU layer, and when it ended the line was repainted in place at under half
+   the brightness, so the edge visibly dimmed the moment the animation settled. */
 [data-composer-body]::before {
   content: "";
   position: absolute;
@@ -571,6 +599,7 @@ button[data-sidebar-destination][data-uniform][data-selected]::before {
   background: var(--cc-catch-light);
   opacity: 0;
   transform: scaleX(0.4);
+  will-change: transform, opacity;
   transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease;
 }
 
@@ -592,13 +621,16 @@ button[data-sidebar-destination][data-uniform][data-selected]::before {
   background-repeat: no-repeat;
   background-position: center;
   pointer-events: none;
-  transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  will-change: transform;
+  /* Chromium cross-fades two url() images, so gold eases into crimson instead of flipping. */
+  transition:
+    transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-image 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 [data-composer-body]:focus-within {
-  background:
-    var(--cc-composer-bg) padding-box,
-    var(--cc-composer-rim-focus) border-box !important;
+  --cc-rim-a: var(--cc-composer-rim-top-focus);
+  --cc-rim-b: var(--cc-composer-rim-bottom-focus);
   box-shadow: var(--cc-composer-shadow-focus) !important;
 }
 
