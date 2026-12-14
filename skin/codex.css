@@ -1056,14 +1056,60 @@ html[data-theme="light"] .Root-MhaajB[data-cc-effort-tier="5"] .Range-CJS9gM {
   box-shadow: 0 0 10px rgba(182, 108, 255, 0.54);
   animation: ccUltraHaloOrbit 2.1s ease-in-out infinite;
 }
+/* Ultra core: a slim four-point gold star that slowly turns and breathes, instead of a round
+   crimson dot, which read as a plain sticker on the jewel. */
 .Root-MhaajB[data-highlighted="true"] .Thumb-hwJ5wX::after,
 .Root-MhaajB[data-cc-effort-tier="6"] .Thumb-hwJ5wX::after {
   opacity: 1;
-  width: 6px;
-  height: 6px;
-  background: radial-gradient(circle, #fff3c8 0%, #e04664 52%, #9a4dff 100%);
-  box-shadow: 0 0 8px rgba(224, 70, 100, 0.85), 0 0 12px rgba(176, 108, 255, 0.65);
-  animation: ccUltraCorePulse 1.9s ease-in-out infinite;
+  width: 12px;
+  height: 12px;
+  border-radius: 0;
+  background: radial-gradient(circle, #fffaf0 0%, #f6dc96 26%, #d9a441 56%, #a8578e 84%, #7e4ad8 100%);
+  clip-path: polygon(50% 0%, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0% 50%, 42% 42%);
+  box-shadow: none;
+  animation: ccUltraStarTurn 4.8s ease-in-out infinite;
+}
+
+/* Continuous-mode stop (Codex 26.1209+): the round "persistent" button at the end of the effort
+   slider reuses the thumb class, so the jewel thumb's crimson core dot and double halo landed on
+   top of its infinity icon. Keep it a quiet gold-rimmed stud, and when continuous mode is on let
+   the icon itself carry the colour with one slow halo instead of the dot. */
+.Root-MhaajB .Section-eHlrUZ .Thumb-hwJ5wX.SingleTick-Fqwjxi {
+  background: var(--cc-slider-thumb-bg) !important;
+  border: 1.25px solid rgba(223, 184, 103, 0.62) !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.90) !important;
+  color: rgba(122, 94, 44, 0.78);
+}
+.Root-MhaajB .Section-eHlrUZ .Thumb-hwJ5wX.SingleTick-Fqwjxi::after {
+  display: none !important;
+}
+.Root-MhaajB .Section-eHlrUZ .Thumb-hwJ5wX.SingleTick-Fqwjxi::before {
+  inset: -4px;
+  opacity: 0 !important;
+  border: 1px solid rgba(236, 198, 110, 0.80);
+  box-shadow: 0 0 9px rgba(160, 96, 240, 0.42);
+  animation: none !important;
+  transition: opacity 0.3s ease;
+}
+.Root-MhaajB .Section-eHlrUZ .Thumb-hwJ5wX.SingleTick-Fqwjxi[data-selected="true"] {
+  border-color: #ecc66e !important;
+  box-shadow:
+    0 3px 10px rgba(0, 0, 0, 0.38),
+    0 0 12px rgba(150, 84, 235, 0.48),
+    inset 0 1px 0 #ffffff !important;
+  color: #7d3fd0;
+}
+.Root-MhaajB .Section-eHlrUZ .Thumb-hwJ5wX.SingleTick-Fqwjxi[data-selected="true"]::before {
+  opacity: 0.85 !important;
+  animation: ccUltraHaloOrbit 2.6s ease-in-out infinite !important;
+}
+.Root-MhaajB .Section-eHlrUZ .Thumb-hwJ5wX.SingleTick-Fqwjxi[data-joining="true"] {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+.Root-MhaajB .Section-eHlrUZ .Thumb-hwJ5wX.SingleTick-Fqwjxi[data-joining="true"]::before {
+  opacity: 0 !important;
 }
 
 /* Native Burst particles: upgrade Ultra burst palette into Geass Imperial Violet-Crimson-Gold */
@@ -1195,6 +1241,11 @@ html[data-theme="light"] button[data-composer-navigation-target="reasoning"][dat
 @keyframes ccUltraHaloOrbit {
   0%, 100% { opacity: 0.62; transform: scale(0.95); }
   50%      { opacity: 1.00; transform: scale(1.22); }
+}
+@keyframes ccUltraStarTurn {
+  0%   { transform: translate3d(-50%, -50%, 0) rotate(0deg) scale(0.86); }
+  50%  { transform: translate3d(-50%, -50%, 0) rotate(45deg) scale(1.06); }
+  100% { transform: translate3d(-50%, -50%, 0) rotate(90deg) scale(0.86); }
 }
 @keyframes ccUltraCorePulse {
   0%, 100% { transform: translate3d(-50%, -50%, 0) scale(0.84); opacity: 0.86; }
