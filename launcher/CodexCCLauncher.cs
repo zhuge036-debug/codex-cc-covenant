@@ -122,6 +122,45 @@ namespace CodexCCGeass
         [DllImport("kernel32.dll", SetLastError = true)]
         private static extern bool CloseHandle(IntPtr hObject);
 
+        [DllImport("ntdll.dll")]
+        private static extern int NtQueryInformationProcess(IntPtr hProcess, int processInformationClass, IntPtr processInformation, int processInformationLength, out int returnLength);
+
+        private const int ProcessCommandLineInformation = 60;
+
+        // Command line of another process (Windows 8.1+), or null when it cannot be read.
+        public static string GetProcessCommandLine(int pid)
+        {
+            IntPtr hProc = IntPtr.Zero;
+            IntPtr buffer = IntPtr.Zero;
+            try
+            {
+                hProc = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
+                if (hProc == IntPtr.Zero) return null;
+                int needed;
+                NtQueryInformationProcess(hProc, ProcessCommandLineInformation, IntPtr.Zero, 0, out needed);
+                if (needed <= 0 || needed > 1 << 20) return null;
+                buffer = Marshal.AllocHGlobal(needed);
+                if (NtQueryInformationProcess(hProc, ProcessCommandLineInformation, buffer, needed, out needed) != 0) return null;
+                // UNICODE_STRING { USHORT Length; USHORT MaximumLength; PWSTR Buffer; }
+                int byteLength = (ushort)Marshal.ReadInt16(buffer);
+                IntPtr text = Marshal.ReadIntPtr(buffer, IntPtr.Size);
+                if (text == IntPtr.Zero || byteLength == 0) return "";
+                return Marshal.PtrToStringUni(text, byteLength / 2);
+            }
+            catch
+            {
+                return null;
+            }
+            finally
+            {
+                if (buffer != IntPtr.Zero) Marshal.FreeHGlobal(buffer);
+                if (hProc != IntPtr.Zero)
+                {
+                    try { CloseHandle(hProc); } catch { }
+                }
+            }
+        }
+
         public static string GetProcessImagePath(Process p)
         {
             if (p == null) return null;
@@ -532,6 +571,7 @@ namespace CodexCCGeass
             string forcedMode = null;
             int iconGuardPid = 0;
             int port = DefaultPort;
+            string updateAttemptId = null;
 
             for (int i = 0; i < args.Length; i++)
             {
@@ -561,6 +601,11 @@ namespace CodexCCGeass
                     int parsed;
                     if (int.TryParse(args[++i], out parsed) && parsed > 0) port = parsed;
                 }
+                else if (a == "--update-attempt" && i + 1 < args.Length)
+                {
+                    string attemptId = args[++i];
+                    if (Regex.IsMatch(attemptId, "^[0-9A-Za-z-]{8,64}$")) updateAttemptId = attemptId;
+                }
             }
 
             if (iconGuardPid > 0)
@@ -571,7 +616,7 @@ namespace CodexCCGeass
 
             try
             {
-                RunAsync(port, restoreMode, forceIntro, forceBirthday, noIntro, noLaunch, forcedMode, noAutoTheme).GetAwaiter().GetResult();
+                RunAsync(port, restoreMode, forceIntro, forceBirthday, noIntro, noLaunch, forcedMode, noAutoTheme, updateAttemptId).GetAwaiter().GetResult();
                 return 0;
             }
             catch (Exception ex)
@@ -1191,7 +1236,7 @@ namespace CodexCCGeass
             catch { }
         }
 
-        private static async Task RunAsync(int port, bool restoreMode, bool forceIntro, bool forceBirthday, bool noIntro, bool noLaunch, string forcedMode, bool noAutoTheme)
+        private static async Task RunAsync(int port, bool restoreMode, bool forceIntro, bool forceBirthday, bool noIntro, bool noLaunch, string forcedMode, bool noAutoTheme, string updateAttemptId)
         {
             using (HttpClient http = CreateLoopbackHttpClient())
             using (CancellationTokenSource cts = new CancellationTokenSource(TimeSpan.FromSeconds(50)))
@@ -1259,6 +1304,9 @@ namespace CodexCCGeass
                     }
 
                     string launchArgs = "--remote-debugging-port=" + port + " --remote-debugging-address=127.0.0.1";
+                    // Reopened by the icon guard after Codex's own update restart: hand Codex its update
+                    // attempt id back, so it still records that update the way it would have.
+                    if (!string.IsNullOrEmpty(updateAttemptId)) launchArgs += " --codex-update-attempt=" + updateAttemptId;
                     // Start Codex through package activation first. Started from its exe path, Codex has no
                     // package identity, so its built-in updater fails ("no package identity") and a staged
                     // update is never applied. Activation also always opens the newest registered version.
@@ -1493,6 +1541,109 @@ namespace CodexCCGeass
             catch { }
         }
 
+        // A Codex update can take the theme away in two ways:
+        //  - Store updates: Windows restarts Codex with only "--codex-update-attempt=<id>" on its
+        //    command line. No debugging port, so no theme until Codex is reopened from our icon.
+        //  - Updates Codex installs itself: it relaunches with its old arguments plus that flag. The
+        //    port survives but the new window has no theme, and a helper process bridges the restart,
+        //    so Codex never looks fully closed.
+        // The guard therefore watches for a Codex main process it has not seen before whose command
+        // line carries that flag, and puts the theme back through this launcher (no intro). After
+        // Codex closes it keeps watching for a few minutes, and the first Codex to come back decides:
+        // any other start (Start menu, our icon) is left alone. A new launcher run, or --restore, ends
+        // the watch through the usual stop event.
+        private static readonly Regex UpdateAttemptArg = new Regex("--codex-update-attempt=([0-9A-Za-z-]{8,64})(?![0-9A-Za-z-])");
+        private static readonly Regex DebugPortArg = new Regex("--remote-debugging-port=(\\d{2,5})(?!\\d)");
+
+        // Command line of a Codex main process (not a "--type=" child) that the guard has not seen yet,
+        // or null. known collects every pid looked at; with baseline set, the pids running now are only
+        // recorded, so the Codex the guard was started for never counts as new.
+        private static string FindNewCodexMain(List<Process> shells, HashSet<int> known, bool baseline)
+        {
+            string found = null;
+            for (int i = 0; i < shells.Count; i++)
+            {
+                int pid;
+                try { pid = shells[i].Id; }
+                catch { continue; }
+                if (known.Contains(pid)) continue;
+                if (baseline)
+                {
+                    known.Add(pid);
+                    continue;
+                }
+                string cmd = NativeWin32.GetProcessCommandLine(pid);
+                if (cmd == null) continue; // not readable yet: look again next round
+                known.Add(pid);
+                if (found == null && cmd.IndexOf("--type=", StringComparison.OrdinalIgnoreCase) < 0) found = cmd;
+            }
+            return found;
+        }
+
+        // Codex has closed: watch a few minutes for its update restart.
+        private static string WaitForUpdateRestart(WaitHandle[] stopSignals, HashSet<int> known)
+        {
+            DateTime deadline = DateTime.UtcNow.AddMinutes(4);
+            while (DateTime.UtcNow < deadline)
+            {
+                if (WaitHandle.WaitAny(stopSignals, 400) != WaitHandle.WaitTimeout) return null;
+                string cmd = FindNewCodexMain(NativeWin32.FindRunningCodexShellProcesses(), known, false);
+                if (cmd != null) return UpdateAttemptArg.IsMatch(cmd) ? cmd : null;
+            }
+            return null;
+        }
+
+        private static void ReapplyThemeAfterUpdateRestart(string mainCommandLine, WaitHandle[] stopSignals, string selfExe)
+        {
+            Match attempt = UpdateAttemptArg.Match(mainCommandLine);
+            if (!attempt.Success || string.IsNullOrEmpty(selfExe) || !File.Exists(selfExe)) return;
+
+            string launcherArgs;
+            Match portArg = DebugPortArg.Match(mainCommandLine);
+            if (portArg.Success)
+            {
+                // Codex relaunched itself and kept our flags: the port is there, only the theme is gone.
+                int port = int.Parse(portArg.Groups[1].Value);
+                if (!WaitForCdpTargets(port, stopSignals, 30)) return;
+                launcherArgs = "--no-launch --no-intro --quiet --port " + port;
+            }
+            else
+            {
+                // Windows restarted Codex without our flags: reopen it through the launcher, handing the
+                // update attempt id back so Codex still knows which update it came from.
+                launcherArgs = "--no-intro --update-attempt " + attempt.Groups[1].Value;
+            }
+
+            try
+            {
+                ProcessStartInfo psi = new ProcessStartInfo();
+                psi.FileName = selfExe;
+                psi.Arguments = launcherArgs;
+                psi.WorkingDirectory = Path.GetDirectoryName(selfExe);
+                psi.UseShellExecute = false;
+                Process.Start(psi);
+            }
+            catch { }
+        }
+
+        private static bool WaitForCdpTargets(int port, WaitHandle[] stopSignals, int seconds)
+        {
+            using (HttpClient http = CreateLoopbackHttpClient())
+            {
+                DateTime deadline = DateTime.UtcNow.AddSeconds(seconds);
+                while (DateTime.UtcNow < deadline)
+                {
+                    try
+                    {
+                        if (ListPageTargetsAsync(http, port).GetAwaiter().GetResult().Count > 0) return true;
+                    }
+                    catch { }
+                    if (WaitHandle.WaitAny(stopSignals, 500) != WaitHandle.WaitTimeout) return false;
+                }
+            }
+            return false;
+        }
+
         private static void RunIconGuardLoop(int initialPid)
         {
             SignalExistingIconGuardsStop();
@@ -1525,6 +1676,10 @@ namespace CodexCCGeass
                     if (hIconBig == IntPtr.Zero && hIconSmall == IntPtr.Zero) return;
 
                     HashSet<IntPtr> brandedPropsHwnds = new HashSet<IntPtr>();
+                    HashSet<int> seenShellPids = new HashSet<int>();
+                    bool firstRound = true;
+                    bool codexClosed = false;
+                    string updateRestart = null;
                     try
                     {
                         while (true)
@@ -1556,7 +1711,19 @@ namespace CodexCCGeass
                                 catch { }
                             }
 
-                            if (!targetAlive && pidSet.Count == 0) break;
+                            string newMain = FindNewCodexMain(shells, seenShellPids, firstRound);
+                            firstRound = false;
+                            if (newMain != null && UpdateAttemptArg.IsMatch(newMain))
+                            {
+                                updateRestart = newMain;
+                                break;
+                            }
+
+                            if (!targetAlive && pidSet.Count == 0)
+                            {
+                                codexClosed = true;
+                                break;
+                            }
 
                             List<IntPtr> hwnds = NativeWin32.FindTopLevelWindowsForPids(pidSet);
                             for (int i = 0; i < hwnds.Count; i++)
@@ -1572,6 +1739,9 @@ namespace CodexCCGeass
 
                             if (WaitHandle.WaitAny(stopSignals, 1500) != WaitHandle.WaitTimeout) break;
                         }
+
+                        if (codexClosed) updateRestart = WaitForUpdateRestart(stopSignals, seenShellPids);
+                        if (updateRestart != null) ReapplyThemeAfterUpdateRestart(updateRestart, stopSignals, selfExe);
                     }
                     finally
                     {
